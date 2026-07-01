@@ -1,5 +1,5 @@
-const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
+import mongoose from 'mongoose';
+import bcrypt from 'bcryptjs';
 
 const userSchema = new mongoose.Schema(
   {
@@ -16,7 +16,6 @@ const userSchema = new mongoose.Schema(
     },
     password: {
       type: String,
-      // Optional for Google OAuth users, but required for local registration
     },
     otp: {
       type: String,
@@ -38,6 +37,12 @@ const userSchema = new mongoose.Schema(
     },
     avatar: {
       type: String,
+    },
+    // Cloud storage fields (future-proof for Cloudinary/S3)
+    avatarCloud: {
+      publicId: { type: String, default: '' },
+      url: { type: String, default: '' },
+      provider: { type: String, enum: ['', 'cloudinary', 's3'], default: '' },
     },
   },
   {
@@ -66,4 +71,4 @@ userSchema.methods.comparePassword = async function (enteredPassword) {
 };
 
 const User = mongoose.model('User', userSchema);
-module.exports = User;
+export default User;

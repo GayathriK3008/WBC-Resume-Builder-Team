@@ -1,7 +1,7 @@
-const jwt = require('jsonwebtoken');
-const { OAuth2Client } = require('google-auth-library');
-const User = require('../models/User');
-const { generateOTP, sendOTPEmail, sendWelcomeEmail } = require('../utils/emailService');
+import jwt from 'jsonwebtoken';
+import { OAuth2Client } from 'google-auth-library';
+import User from '../models/User.js';
+import { generateOTP, sendOTPEmail, sendWelcomeEmail } from '../utils/emailService.js';
 
 const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET || 'supersecretjwtkey123!', {
@@ -120,7 +120,7 @@ const sendOtpForLogin = async (req, res) => {
         success: true,
         message: 'OTP sent to your email',
         email: email,
-        expiresIn: 600, // 10 minutes in seconds
+        expiresIn: 600,
       });
     } else {
       return res.status(500).json({ success: false, message: 'Failed to send OTP email' });
@@ -142,24 +142,20 @@ const verifyOtp = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Email and OTP are required' });
     }
 
-    // Find user
     const user = await User.findOne({ email });
 
     if (!user) {
       return res.status(401).json({ success: false, message: 'User not found' });
     }
 
-    // Check OTP
     if (user.otp !== otp) {
       return res.status(401).json({ success: false, message: 'Invalid OTP' });
     }
 
-    // Check OTP expiry
     if (new Date() > user.otpExpiry) {
       return res.status(401).json({ success: false, message: 'OTP has expired' });
     }
 
-    // Update user
     user.isVerified = true;
     user.otp = null;
     user.otpExpiry = null;
@@ -168,21 +164,9 @@ const verifyOtp = async (req, res) => {
 
     await user.save();
 
-    // Send welcome email
     await sendWelcomeEmail(email, user.name, user.role);
 
-    // Generate token
     const token = generateToken(user._id);
-
-    console.log({success: true,
-      message: 'Email verified successfully',
-      token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-      }})
 
     return res.json({
       success: true,
@@ -212,7 +196,6 @@ const register = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Email and OTP are required' });
     }
 
-    // Verify OTP first
     const user = await User.findOne({ email });
 
     if (!user) {
@@ -227,7 +210,6 @@ const register = async (req, res) => {
       return res.status(401).json({ success: false, message: 'OTP has expired' });
     }
 
-    // Update user
     user.isVerified = true;
     user.otp = null;
     user.otpExpiry = null;
@@ -236,7 +218,6 @@ const register = async (req, res) => {
 
     await user.save();
 
-    // Send welcome email
     await sendWelcomeEmail(email, user.name, user.role);
 
     return res.status(201).json({
@@ -266,23 +247,19 @@ const login = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Email and OTP are required' });
     }
 
-    // Check for user
     const user = await User.findOne({ email });
     if (!user) {
       return res.status(401).json({ success: false, message: 'User not found' });
     }
 
-    // Check if user is verified
     if (!user.isVerified) {
       return res.status(401).json({ success: false, message: 'Please verify your email first' });
     }
 
-    // Check OTP
     if (user.otp !== otp) {
       return res.status(401).json({ success: false, message: 'Invalid OTP' });
     }
 
-    // Check OTP expiry
     if (new Date() > user.otpExpiry) {
       return res.status(401).json({ success: false, message: 'OTP has expired' });
     }
@@ -291,17 +268,6 @@ const login = async (req, res) => {
     user.otp = null;
     user.otpExpiry = null;
     await user.save();
-
-    console.log({
-      success: true,
-      token: generateToken(user._id),
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-      },
-    })
 
     return res.json({
       success: true,
@@ -365,12 +331,9 @@ const googleLogin = async (req, res) => {
       }
     }
 
-    // Mock validation fallback for development, testing, or if CLIENT_ID is not configured
     if (!googleUser) {
       if (clientIDs.length === 0 || idToken.startsWith('mock_')) {
         console.log('Using simulated/mock Google token decoding.');
-        // Expecting mock token payload like mock_name_email or a simple string
-        // We will extract details or create a dummy user
         const parts = idToken.split('_');
         const name = parts[1] ? parts[1].replace(/-/g, ' ') : 'Google User';
         const email = parts[2] ? parts[2] : 'google.user@example.com';
@@ -386,11 +349,9 @@ const googleLogin = async (req, res) => {
       }
     }
 
-    // Check if user already exists
     let user = await User.findOne({ email: googleUser.email });
 
     if (user) {
-      // If user exists but has no googleId, link it
       if (!user.googleId) {
         user.googleId = googleUser.googleId;
         if (googleUser.avatar && !user.avatar) {
@@ -399,7 +360,6 @@ const googleLogin = async (req, res) => {
         await user.save();
       }
     } else {
-      // Create a new user (default to job_seeker if role not provided)
       user = await User.create({
         name: googleUser.name,
         email: googleUser.email,
@@ -426,7 +386,7 @@ const googleLogin = async (req, res) => {
   }
 };
 
-module.exports = {
+export {
   sendOtp,
   sendOtpForLogin,
   verifyOtp,

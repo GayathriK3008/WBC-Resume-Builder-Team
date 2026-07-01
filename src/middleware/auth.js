@@ -1,5 +1,5 @@
-const jwt = require('jsonwebtoken');
-const User = require('../models/User');
+import jwt from 'jsonwebtoken';
+import User from '../models/User.js';
 
 const verifyToken = async (req, res, next) => {
   try {
@@ -45,4 +45,4 @@ const checkRole = (...roles) => {
   };
 };
 
-module.exports = { verifyToken, checkRole };
+export { verifyToken, checkRole };

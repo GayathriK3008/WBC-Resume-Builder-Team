@@ -1,4 +1,4 @@
-const Resume = require('../models/Resume');
+import Resume from '../models/Resume.js';
 
 // @desc    Create a new resume
 // @route   POST /api/resumes
@@ -52,7 +52,6 @@ const getResumeById = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Resume not found' });
     }
 
-    // Check ownership
     if (resume.userId.toString() !== req.user.id) {
       return res.status(403).json({ success: false, message: 'Not authorized to access this resume' });
     }
@@ -78,12 +77,10 @@ const updateResume = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Resume not found' });
     }
 
-    // Check ownership
     if (resume.userId.toString() !== req.user.id) {
       return res.status(403).json({ success: false, message: 'Not authorized to update this resume' });
     }
 
-    // Create a snapshot of the current data (before applying updates)
     const snapshot = {
       timestamp: new Date(),
       title: resume.title,
@@ -100,13 +97,11 @@ const updateResume = async (req, res) => {
       }))
     };
 
-    // Push snapshot to version history (keep last 15 versions to conserve DB size)
     resume.versionHistory.unshift(snapshot);
     if (resume.versionHistory.length > 15) {
       resume.versionHistory.pop();
     }
 
-    // Fields to update
     const fieldsToUpdate = [
       'title', 'templateId', 'basicInfo', 'education', 
       'experience', 'skills', 'projects', 'certifications', 'customSections'
@@ -138,7 +133,6 @@ const deleteResume = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Resume not found' });
     }
 
-    // Check ownership
     if (resume.userId.toString() !== req.user.id) {
       return res.status(403).json({ success: false, message: 'Not authorized to delete this resume' });
     }
@@ -163,12 +157,10 @@ const cloneResume = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Resume not found' });
     }
 
-    // Check ownership
     if (sourceResume.userId.toString() !== req.user.id) {
       return res.status(403).json({ success: false, message: 'Not authorized to clone this resume' });
     }
 
-    // Create a copy of the source resume data
     const cloneData = {
       userId: req.user.id,
       title: `${sourceResume.title} (Clone)`,
@@ -208,7 +200,7 @@ const cloneResume = async (req, res) => {
         });
         return obj;
       }),
-      versionHistory: [] // Reset history for the clone
+      versionHistory: []
     };
 
     const clonedResume = await Resume.create(cloneData);
@@ -231,7 +223,6 @@ const getVersionHistory = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Resume not found' });
     }
 
-    // Check ownership
     if (resume.userId.toString() !== req.user.id) {
       return res.status(403).json({ success: false, message: 'Not authorized' });
     }
@@ -254,12 +245,10 @@ const restoreVersion = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Resume not found' });
     }
 
-    // Check ownership
     if (resume.userId.toString() !== req.user.id) {
       return res.status(403).json({ success: false, message: 'Not authorized' });
     }
 
-    // Find the version in history
     const versionIndex = resume.versionHistory.findIndex(v => v._id.toString() === req.params.versionId);
     if (versionIndex === -1) {
       return res.status(404).json({ success: false, message: 'Version not found in history' });
@@ -267,7 +256,6 @@ const restoreVersion = async (req, res) => {
 
     const versionToRestore = resume.versionHistory[versionIndex];
 
-    // Create a snapshot of current data before restoring
     const currentSnapshot = {
       timestamp: new Date(),
       title: resume.title,
@@ -284,7 +272,6 @@ const restoreVersion = async (req, res) => {
       }))
     };
 
-    // Apply the version data
     resume.title = versionToRestore.title || 'Restored Resume';
     resume.templateId = versionToRestore.templateId || 'classic';
     resume.basicInfo = { ...versionToRestore.basicInfo };
@@ -295,7 +282,6 @@ const restoreVersion = async (req, res) => {
     resume.certifications = versionToRestore.certifications;
     resume.customSections = versionToRestore.customSections;
 
-    // Shift versionHistory: remove this version from history, push current snapshot to history
     resume.versionHistory.splice(versionIndex, 1);
     resume.versionHistory.unshift(currentSnapshot);
 
@@ -308,7 +294,7 @@ const restoreVersion = async (req, res) => {
   }
 };
 
-module.exports = {
+export {
   createResume,
   getMyResumes,
   getResumeById,
@@ -316,5 +302,5 @@ module.exports = {
   deleteResume,
   cloneResume,
   getVersionHistory,
-  restoreVersion
+  restoreVersion,
 };

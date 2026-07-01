@@ -1,8 +1,5 @@
-const nodemailer = require('nodemailer');
-const {
-  getOtpEmailTemplate,
-  getWelcomeEmailTemplate,
-} = require('./emailTemplates');
+import nodemailer from 'nodemailer';
+import { getOtpEmailTemplate, getWelcomeEmailTemplate } from './emailTemplates.js';
 
 // Configure email transporter
 const transporter = nodemailer.createTransport({
@@ -64,9 +61,4 @@ const sendWelcomeEmail = async (email, name, role) => {
   }
 };
 
-module.exports = {
-  generateOTP,
-  sendOTPEmail,
-  sendWelcomeEmail,
-  transporter,
-};
+export { generateOTP, sendOTPEmail, sendWelcomeEmail, transporter };

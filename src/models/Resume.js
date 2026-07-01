@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const educationSchema = new mongoose.Schema({
   school: { type: String, default: '' },
@@ -21,7 +21,7 @@ const experienceSchema = new mongoose.Schema({
 
 const skillSchema = new mongoose.Schema({
   name: { type: String, default: '' },
-  level: { type: String, default: '' } // e.g. Beginner, Intermediate, Expert, or empty
+  level: { type: String, default: '' }
 }, { _id: true });
 
 const projectSchema = new mongoose.Schema({
@@ -29,7 +29,7 @@ const projectSchema = new mongoose.Schema({
   description: { type: String, default: '' },
   role: { type: String, default: '' },
   link: { type: String, default: '' },
-  technologies: { type: String, default: '' } // comma-separated or text
+  technologies: { type: String, default: '' }
 }, { _id: true });
 
 const certificationSchema = new mongoose.Schema({
@@ -103,4 +103,4 @@ const resumeSchema = new mongoose.Schema({
 });
 
 const Resume = mongoose.model('Resume', resumeSchema);
-module.exports = Resume;
+export default Resume;

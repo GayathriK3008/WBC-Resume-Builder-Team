@@ -1,6 +1,6 @@
-const express = require('express');
-const router = express.Router();
-const {
+import { Router } from 'express';
+const router = Router();
+import {
   createResume,
   getMyResumes,
   getResumeById,
@@ -9,8 +9,8 @@ const {
   cloneResume,
   getVersionHistory,
   restoreVersion
-} = require('../controllers/resumeController');
-const { verifyToken } = require('../middleware/auth');
+} from '../controllers/resumeController.js';
+import { verifyToken } from '../middleware/auth.js';
 
 // Apply verifyToken middleware to all resume routes
 router.use(verifyToken);
@@ -28,4 +28,4 @@ router.post('/:id/clone', cloneResume);
 router.get('/:id/versions', getVersionHistory);
 router.post('/:id/versions/:versionId/restore', restoreVersion);
 
-module.exports = router;
+export default router;

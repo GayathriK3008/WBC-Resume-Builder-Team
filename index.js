@@ -1,14 +1,14 @@
-require('dotenv').config();
-const express = require('express');
-const cors = require('cors');
-const morgan = require('morgan');
-const connectDB = require('./src/config/db');
+import 'dotenv/config';
+import express from 'express';
+import cors from 'cors';
+import morgan from 'morgan';
+import connectDB from './src/config/db.js';
 
 // Import routes
-const authRoutes = require('./src/routes/auth');
-const resumeRoutes = require('./src/routes/resume');
-const aiRoutes = require('./src/routes/ai');
-const exportRoutes = require('./src/routes/export');
+import authRoutes from './src/routes/auth.js';
+import resumeRoutes from './src/routes/resume.js';
+import aiRoutes from './src/routes/ai.js';
+import exportRoutes from './src/routes/export.js';
 
 // Initialize app
 const app = express();
@@ -19,7 +19,6 @@ connectDB();
 // Global Middlewares
 app.use(cors());
 app.use(morgan('dev'));
-// app.use(morgan('combined'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

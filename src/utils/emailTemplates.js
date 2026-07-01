@@ -126,8 +126,6 @@ const getOtpEmailTemplate = (name, otp) => {
       <div class="container">
         <div class="header">
           <img class="logo_img" src="https://www.workflowbridgeconsultancy.in/images/logo/logo.png" alt="Workflow Bridge Logo" />
-         <!-- <div class="logo">Workflow Bridge</div>
-          <div class="tagline">Premium Resume Builder</div> -->
         </div>
         
         <div class="content">
@@ -181,7 +179,7 @@ const getWelcomeEmailTemplate = (name, role) => {
     <head>
       <meta charset="UTF-8">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <title>Welcome to AI Job Portal</title>
+      <title>Welcome to Workflow Bridge</title>
       <style>
         * {
           margin: 0;
@@ -325,8 +323,6 @@ const getWelcomeEmailTemplate = (name, role) => {
       <div class="container">
         <div class="header">
           <img class="logo_img" src="https://www.workflowbridgeconsultancy.in/images/logo/logo.png" alt="Workflow Bridge Logo" />
-         <!-- <div class="logo">AI Job Portal</div>
-          <div class="tagline">Premium Resume Builder</div> -->
         </div>
         
         <div class="content">
@@ -388,7 +384,4 @@ const getWelcomeEmailTemplate = (name, role) => {
   `;
 };
 
-module.exports = {
-  getOtpEmailTemplate,
-  getWelcomeEmailTemplate,
-};
+export { getOtpEmailTemplate, getWelcomeEmailTemplate };

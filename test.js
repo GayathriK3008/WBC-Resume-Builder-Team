@@ -1,12 +1,12 @@
-require('dotenv').config();
-const mongoose = require('mongoose');
-const User = require('./src/models/User');
-const Resume = require('./src/models/Resume');
-const authController = require('./src/controllers/authController');
-const resumeController = require('./src/controllers/resumeController');
-const aiHelper = require('./src/utils/aiHelper');
-const { getHTMLTemplate, getATSTextFormat } = require('./src/utils/pdfTemplates');
-const puppeteer = require('puppeteer');
+import 'dotenv/config';
+import mongoose from 'mongoose';
+import User from './src/models/User.js';
+import Resume from './src/models/Resume.js';
+import * as authController from './src/controllers/authController.js';
+import * as resumeController from './src/controllers/resumeController.js';
+import * as aiHelper from './src/utils/aiHelper.js';
+import { getHTMLTemplate, getATSTextFormat } from './src/utils/pdfTemplates.js';
+import puppeteer from 'puppeteer';
 
 // Simple assertion helper
 const assert = (condition, message) => {

@@ -1,6 +1,6 @@
-const puppeteer = require('puppeteer');
-const Resume = require('../models/Resume');
-const { getHTMLTemplate, getATSTextFormat } = require('../utils/pdfTemplates');
+import puppeteer from 'puppeteer';
+import Resume from '../models/Resume.js';
+import { getHTMLTemplate, getATSTextFormat } from '../utils/pdfTemplates.js';
 
 // @desc    View public HTML resume (used for share link & Puppeteer source)
 // @route   GET /api/export/:id/view
@@ -33,7 +33,6 @@ const exportPDFResume = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Resume not found' });
     }
 
-    // Verify ownership
     if (resume.userId.toString() !== req.user.id) {
       return res.status(403).json({ success: false, message: 'Not authorized to export this resume' });
     }
@@ -49,10 +48,8 @@ const exportPDFResume = async (req, res) => {
       });
       const page = await browser.newPage();
       
-      // Set page content directly
       await page.setContent(htmlContent, { waitUntil: 'networkidle0' });
       
-      // Compile PDF
       pdfBuffer = await page.pdf({
         format: 'A4',
         printBackground: true,
@@ -68,7 +65,6 @@ const exportPDFResume = async (req, res) => {
       console.log('PDF Compiled successfully via Puppeteer.');
     } catch (puppeteerError) {
       console.error('Puppeteer generation failed, fallback printing to HTML:', puppeteerError.message);
-      // Fallback: If Puppeteer isn't available, we can send back a printable HTML instruction page
       return res.status(500).json({ 
         success: false, 
         message: 'PDF compiler failed. You can use the share link and Print to PDF in your browser.', 
@@ -76,7 +72,6 @@ const exportPDFResume = async (req, res) => {
       });
     }
 
-    // Set headers for file download
     const filename = `${resume.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_resume.pdf`;
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
@@ -98,7 +93,6 @@ const exportATSResume = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Resume not found' });
     }
 
-    // Verify ownership
     if (resume.userId.toString() !== req.user.id) {
       return res.status(403).json({ success: false, message: 'Not authorized to view this ATS text' });
     }
@@ -113,8 +107,8 @@ const exportATSResume = async (req, res) => {
   }
 };
 
-module.exports = {
+export {
   viewHTMLResume,
   exportPDFResume,
-  exportATSResume
+  exportATSResume,
 };

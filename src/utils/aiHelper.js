@@ -1,4 +1,4 @@
-const { GoogleGenAI } = require('@google/generative-ai');
+import { GoogleGenerativeAI } from '@google/generative-ai';
 
 // Check if Gemini API Key is available
 const apiKey = process.env.GEMINI_API_KEY;
@@ -7,8 +7,9 @@ let aiModel = null;
 if (apiKey) {
   try {
     // Create connection to Gemini
-    const ai = new GoogleGenAI({ apiKey });
-    aiModel = ai.getGenerativeModel({ model: 'gemini-1.5-flash' });
+    const ai = new GoogleGenerativeAI(apiKey);
+    // aiModel = ai.getGenerativeModel({ model: 'gemini-1.5-flash' });
+    aiModel = ai.getGenerativeModel({ model: "gemini-2.5-flash" });
     console.log('Gemini AI Service initialized successfully.');
   } catch (error) {
     console.error('Failed to initialize Gemini Client:', error.message);
@@ -16,6 +17,7 @@ if (apiKey) {
 } else {
   console.warn('GEMINI_API_KEY not found in env. Initializing with offline Mock AI service.');
 }
+console.log('modal', aiModel);
 
 /**
  * Generate a professional summary using Gemini or mock template
@@ -28,6 +30,7 @@ const generateSummary = async (title, skills, experienceYears) => {
       const result = await aiModel.generateContent({
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
       });
+      console.log('Gemini generateSummary result:', result);
       return result.response.text().trim();
     } catch (err) {
       console.error('Gemini generateSummary failed, using mock:', err.message);
@@ -217,8 +220,4 @@ const parseResumeText = async (rawText) => {
   };
 };
 
-module.exports = {
-  generateSummary,
-  enhanceExperience,
-  parseResumeText
-};
+export { generateSummary, enhanceExperience, parseResumeText };

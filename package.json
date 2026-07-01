@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Backend server for AI Resume Builder and Job Portal",
   "main": "index.js",
+  "type": "module",
   "scripts": {
     "start": "nodemon index.js",
     "dev": "nodemon index.js",

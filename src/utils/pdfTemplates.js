@@ -97,7 +97,6 @@ const getHTMLTemplate = (resume, templateId = 'classic') => {
   let styles = '';
 
   if (templateId === 'modern') {
-    // Modern: Slate/blue theme, elegant fonts, neat dividers
     styles = `
       body {
         font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
@@ -186,7 +185,6 @@ const getHTMLTemplate = (resume, templateId = 'classic') => {
       }
     `;
   } else if (templateId === 'minimalist') {
-    // Minimalist: Clean layout, lots of white space, subtle design
     styles = `
       body {
         font-family: 'Garamond', Georgia, serif;
@@ -252,7 +250,6 @@ const getHTMLTemplate = (resume, templateId = 'classic') => {
       }
     `;
   } else if (templateId === 'creative') {
-    // Creative: Vibrant, modern gradients, elegant color styling
     styles = `
       body {
         font-family: 'Outfit', 'Inter', sans-serif;
@@ -346,7 +343,7 @@ const getHTMLTemplate = (resume, templateId = 'classic') => {
       }
     `;
   } else {
-    // Classic: Standard serif/academic, centered header, clean divider lines
+    // Classic
     styles = `
       body {
         font-family: 'Times New Roman', Times, serif;
@@ -545,7 +542,4 @@ const getATSTextFormat = (resume) => {
   return output;
 };
 
-module.exports = {
-  getHTMLTemplate,
-  getATSTextFormat
-};
+export { getHTMLTemplate, getATSTextFormat };
