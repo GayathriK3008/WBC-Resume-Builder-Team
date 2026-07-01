@@ -12,10 +12,9 @@ export const useAuthStore = create((set, get) => ({
   user: null,
   loading: false,
   error: null,
-  email: null, // Store email during OTP flow
+  email: null,
   isInitialized: false,
 
-  // Initialize store from storage
   initializeAuth: async () => {
     try {
       console.warn('[AUTH INIT] Starting auth initialization...');
@@ -46,26 +45,21 @@ export const useAuthStore = create((set, get) => ({
     }
   },
 
-  // Persist token and user to storage
   setAuthData: async (token, user) => {
     try {
       console.log('Saving auth data:', { token: !!token, user: !!user });
-      // Save to storage
       await Promise.all([
         setItem(STORAGE_KEYS.TOKEN, token),
         setItem(STORAGE_KEYS.USER, JSON.stringify(user)),
       ]);
-      // Update state immediately
       set({ token, user });
       console.log('Auth data saved successfully');
     } catch (err) {
       console.error('Failed to save auth data:', err);
-      // Still update state even if storage fails
       set({ token, user });
     }
   },
 
-  // Clear auth data from storage and store
   clearAuthData: async () => {
     try {
       await Promise.all([
@@ -79,7 +73,93 @@ export const useAuthStore = create((set, get) => ({
     }
   },
 
-  // Send OTP for login
+  // ─── Profile Update ─────────────────────────────────────────────────────────
+  updateProfile: async (data) => {
+    set({ loading: true, error: null });
+    try {
+      console.warn('[PROFILE] Updating profile...', data);
+      const response = await api.put('/api/auth/profile', data);
+      const { user } = response.data;
+      
+      // Update stored user data
+      const currentUser = get().user;
+      const updatedUser = { ...currentUser, ...user };
+      
+      await setItem(STORAGE_KEYS.USER, JSON.stringify(updatedUser));
+      set({ user: updatedUser, loading: false });
+      
+      console.warn('[PROFILE] Profile updated successfully');
+      return { success: true, user: updatedUser };
+    } catch (err) {
+      const errMsg = err.response?.data?.message || 'Failed to update profile';
+      console.error('[PROFILE] Update failed:', errMsg);
+      set({ error: errMsg, loading: false });
+      return { success: false, error: errMsg };
+    }
+  },
+
+  // ─── Avatar Upload ──────────────────────────────────────────────────────────
+  uploadAvatar: async (imageUri) => {
+    set({ loading: true, error: null });
+    try {
+      console.warn('[AVATAR] Uploading avatar...');
+      
+      const formData = new FormData();
+      const filename = imageUri.split('/').pop() || 'avatar.jpg';
+      const ext = filename.split('.').pop()?.toLowerCase() || 'jpg';
+      const mimeType = ext === 'png' ? 'image/png' : ext === 'gif' ? 'image/gif' : 'image/jpeg';
+      
+      formData.append('avatar', {
+        uri: imageUri,
+        name: filename,
+        type: mimeType,
+      });
+
+      const response = await api.post('/api/auth/profile/avatar', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      
+      const { user } = response.data;
+      const currentUser = get().user;
+      const updatedUser = { ...currentUser, ...user };
+      
+      await setItem(STORAGE_KEYS.USER, JSON.stringify(updatedUser));
+      set({ user: updatedUser, loading: false });
+      
+      console.warn('[AVATAR] Avatar uploaded successfully');
+      return { success: true, user: updatedUser };
+    } catch (err) {
+      const errMsg = err.response?.data?.message || 'Failed to upload avatar';
+      console.error('[AVATAR] Upload failed:', errMsg);
+      set({ error: errMsg, loading: false });
+      return { success: false, error: errMsg };
+    }
+  },
+
+  // ─── Avatar Delete ──────────────────────────────────────────────────────────
+  deleteAvatar: async () => {
+    set({ loading: true, error: null });
+    try {
+      console.warn('[AVATAR] Deleting avatar...');
+      const response = await api.delete('/api/auth/profile/avatar');
+      const { user } = response.data;
+      
+      const currentUser = get().user;
+      const updatedUser = { ...currentUser, ...user };
+      
+      await setItem(STORAGE_KEYS.USER, JSON.stringify(updatedUser));
+      set({ user: updatedUser, loading: false });
+      
+      console.warn('[AVATAR] Avatar deleted successfully');
+      return { success: true, user: updatedUser };
+    } catch (err) {
+      const errMsg = err.response?.data?.message || 'Failed to delete avatar';
+      console.error('[AVATAR] Delete failed:', errMsg);
+      set({ error: errMsg, loading: false });
+      return { success: false, error: errMsg };
+    }
+  },
+
   sendOtpForLogin: async (email) => {
     set({ loading: true, error: null });
     try {
@@ -106,7 +186,6 @@ export const useAuthStore = create((set, get) => ({
     }
   },
 
-  // Send OTP for registration
   sendOtp: async (email, name, role = 'job_seeker') => {
     set({ loading: true, error: null });
     try {
@@ -136,7 +215,6 @@ export const useAuthStore = create((set, get) => ({
     }
   },
 
-  // Verify OTP and complete registration
   verifyOtp: async (email, otp, name, role = 'job_seeker') => {
     set({ loading: true, error: null });
     try {
@@ -153,16 +231,13 @@ export const useAuthStore = create((set, get) => ({
       
       const { token, user } = response.data;
       
-      // Directly set the auth data
       if (token && user) {
         console.warn('[VERIFY OTP] Token received, saving to storage...');
-        // Save to storage
         await Promise.all([
           setItem(STORAGE_KEYS.TOKEN, token),
           setItem(STORAGE_KEYS.USER, JSON.stringify(user)),
         ]);
         console.warn('[VERIFY OTP] Auth data saved to storage successfully');
-        // Update store state
         set({ token, user, loading: false, email: null });
         console.warn('[VERIFY OTP] Store state updated');
       } else {
@@ -186,7 +261,6 @@ export const useAuthStore = create((set, get) => ({
     }
   },
 
-  // Login with OTP
   loginWithOtp: async (email, otp) => {
     set({ loading: true, error: null });
     try {
@@ -200,7 +274,6 @@ export const useAuthStore = create((set, get) => ({
       console.warn('[LOGIN OTP] API Response data:', JSON.stringify(response.data));
       
       const { token, user } = response.data;
-      // Directly set the auth data
       if (token && user) {
         console.warn('[LOGIN OTP] Token received, saving to storage...');
         await Promise.all([
@@ -208,7 +281,6 @@ export const useAuthStore = create((set, get) => ({
           setItem(STORAGE_KEYS.USER, JSON.stringify(user)),
         ]);
         console.warn('[LOGIN OTP] Auth data saved to storage successfully');
-        // Update store state
         set({ token, user, loading: false, email: null });
         console.warn('[LOGIN OTP] Store state updated');
       } else {
@@ -232,21 +304,17 @@ export const useAuthStore = create((set, get) => ({
     }
   },
 
-  // Old login method kept for backward compatibility
   login: async (email, password) => {
     set({ loading: true, error: null });
     try {
       const response = await api.post('/api/auth/login', { email, password });
       const { token, user } = response.data;
       
-      // Directly set the auth data
       if (token && user) {
-        // Save to storage
         await Promise.all([
           setItem(STORAGE_KEYS.TOKEN, token),
           setItem(STORAGE_KEYS.USER, JSON.stringify(user)),
         ]);
-        // Update store state
         set({ token, user, loading: false });
       }
       
@@ -258,21 +326,17 @@ export const useAuthStore = create((set, get) => ({
     }
   },
 
-  // Old register method kept for backward compatibility
   register: async (name, email, password, role) => {
     set({ loading: true, error: null });
     try {
       const response = await api.post('/api/auth/register', { name, email, password, role });
       const { token, user } = response.data;
       
-      // Directly set the auth data
       if (token && user) {
-        // Save to storage
         await Promise.all([
           setItem(STORAGE_KEYS.TOKEN, token),
           setItem(STORAGE_KEYS.USER, JSON.stringify(user)),
         ]);
-        // Update store state
         set({ token, user, loading: false });
       }
       
@@ -290,14 +354,11 @@ export const useAuthStore = create((set, get) => ({
       const response = await api.post('/api/auth/google', { idToken, role });
       const { token, user } = response.data;
       
-      // Directly set the auth data
       if (token && user) {
-        // Save to storage
         await Promise.all([
           setItem(STORAGE_KEYS.TOKEN, token),
           setItem(STORAGE_KEYS.USER, JSON.stringify(user)),
         ]);
-        // Update store state
         set({ token, user, loading: false });
       }
       

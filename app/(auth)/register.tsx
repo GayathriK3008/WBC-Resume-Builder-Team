@@ -154,7 +154,7 @@ export default function RegisterScreen() {
     if (result.success) {
       console.warn('[REGISTER] Verification SUCCESS, navigating to (tabs)/resume');
       showAlert("Success", `Welcome ${formData.name}! Your account is ready.`, [
-        { text: "OK", onPress: () => router.replace("/(tabs)/resume") }
+        { text: "OK", onPress: () => router.replace("/(tabs)") }
       ]);
     } else {
       console.warn('[REGISTER] Verification FAILED:', result.error);
@@ -189,7 +189,7 @@ export default function RegisterScreen() {
       setGoogleLoading(false);
 
       if (result.success) {
-        router.replace("/(tabs)/resume");
+        router.replace("/(tabs)");
       } else {
         showAlert("Google Sign Up Failed", result.error);
       }
@@ -426,7 +426,7 @@ export default function RegisterScreen() {
             </>
           )}
 
-          {step === "info" && (
+          {/* {step === "info" && (
             <>
               <View style={s.dividerContainer}>
                 <View style={s.dividerLine} />
@@ -449,7 +449,7 @@ export default function RegisterScreen() {
                 )}
               </TouchableOpacity>
             </>
-          )}
+          )} */}
         </View>
 
         {step === "info" && (

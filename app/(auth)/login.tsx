@@ -94,8 +94,8 @@ export default function LoginScreen() {
     const result = await loginWithOtp(storedEmail, otpCode);
     console.warn('[LOGIN] loginWithOtp result:', JSON.stringify(result));
     if (result.success) {
-      console.warn('[LOGIN] Login SUCCESS, navigating to (tabs)');
-      router.replace('/(tabs)/resume');
+      console.warn('[LOGIN] Login SUCCESS, navigating to Home');
+      router.replace('/(tabs)');
     } else {
       console.warn('[LOGIN] Login FAILED:', result.error);
       showAlert('Login Failed', result.error);
@@ -129,7 +129,7 @@ export default function LoginScreen() {
       setGoogleLoading(false);
 
       if (result.success) {
-        router.replace('/(tabs)/resume');
+        router.replace('/(tabs)');
       } else {
         showAlert('Google Login Failed', result.error);
       }
@@ -283,7 +283,7 @@ export default function LoginScreen() {
             </>
           )}
 
-          {step === 'email' && (
+          {/* {step === 'email' && (
             <>
               <View style={s.dividerContainer}>
                 <View style={s.dividerLine} />
@@ -306,7 +306,7 @@ export default function LoginScreen() {
                 )}
               </TouchableOpacity>
             </>
-          )}
+          )} */}
         </View>
 
         {step === 'email' && (
