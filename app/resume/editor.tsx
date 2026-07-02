@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, ActivityIndicator, Modal } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import * as DocumentPicker from 'expo-document-picker';
 import { useResumeStore } from '../../src/store/useResumeStore';
 import { 
   User, Briefcase, GraduationCap, Code, Heart, FileText, ChevronLeft, ChevronRight, 
-  Save, Sparkles, Plus, Trash2, ArrowLeft, RefreshCw, Link as LinkIcon, Eye
+  Save, Sparkles, Plus, Trash2, ArrowLeft, RefreshCw, Link as LinkIcon, Eye, Upload
 } from 'lucide-react-native';
 import { useAlert } from '@/src/hooks/useAlert';
 
@@ -14,7 +15,7 @@ export default function ResumeEditorScreen() {
   const { showAlert } = useAlert();
   const { 
     currentResume, fetchResumeById, updateCurrentResume, 
-    generateAISummary, enhanceAIExperience, parseResumeText, loading 
+    generateAISummary, enhanceAIExperience, parseResumeText, parseResumeFile, loading 
   } = useResumeStore();
 
   // Active Wizard Tab
@@ -26,14 +27,19 @@ export default function ResumeEditorScreen() {
   const [parseText, setParseText] = useState('');
   const [parsingLoading, setParsingLoading] = useState(false);
 
+  // PDF File Upload State
+  const [pdfFileName, setPdfFileName] = useState('');
+  const [pdfFileUri, setPdfFileUri] = useState('');
+  const [pdfParsingLoading, setPdfParsingLoading] = useState(false);
+
   // Form Fields State
   const [basicInfo, setBasicInfo] = useState({ name: '', email: '', phone: '', website: '', location: '', summary: '' });
-  const [education, setEducation] = useState([]);
-  const [experience, setExperience] = useState([]);
-  const [skills, setSkills] = useState([]);
-  const [projects, setProjects] = useState([]);
-  const [certifications, setCertifications] = useState([]);
-  const [customSections, setCustomSections] = useState([]);
+  const [education, setEducation] = useState<any[]>([]);
+  const [experience, setExperience] = useState<any[]>([]);
+  const [skills, setSkills] = useState<any[]>([]);
+  const [projects, setProjects] = useState<any[]>([]);
+  const [certifications, setCertifications] = useState<any[]>([]);
+  const [customSections, setCustomSections] = useState<any[]>([]);
 
   // AI Summary Generator Modal
   const [aiSummaryModal, setAiSummaryModal] = useState(false);
@@ -88,7 +94,7 @@ export default function ResumeEditorScreen() {
     return success;
   };
 
-  // --- Resume Parsing Logic ---
+  // --- Resume Parsing Logic (Text) ---
   const handleParseSubmit = async () => {
     if (!parseText.trim()) {
       showAlert('Input Required', 'Please paste your raw resume text first.');
@@ -111,6 +117,71 @@ export default function ResumeEditorScreen() {
       setActiveTab('basic');
     } else {
       showAlert('Parsing Error', 'Failed to parse text. Please enter details manually.');
+    }
+  };
+
+  // --- File Picker & Upload (PDF, DOCX, Images, etc.) ---
+  const handlePickPDF = async () => {
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: [
+          'application/pdf',
+          'application/msword',
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          'image/png',
+          'image/jpeg',
+          'text/plain',
+        ],
+        copyToCacheDirectory: true,
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        const file = result.assets[0];
+        setPdfFileName(file.name);
+        setPdfFileUri(file.uri);
+      }
+    } catch (err) {
+      showAlert('Error', 'Failed to pick a file.');
+    }
+  };
+
+  const handlePDFParseSubmit = async () => {
+    if (!pdfFileUri) {
+      showAlert('Input Required', 'Please select a file first.');
+      return;
+    }
+    // Determine mime type from file name
+    const ext = pdfFileName?.split('.').pop()?.toLowerCase() || 'pdf';
+    const mimeMap: Record<string, string> = {
+      pdf: 'application/pdf',
+      doc: 'application/msword',
+      docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      png: 'image/png',
+      jpg: 'image/jpeg',
+      jpeg: 'image/jpeg',
+      txt: 'text/plain',
+    };
+    const fileMimeType = mimeMap[ext] || 'application/pdf';
+
+    setPdfParsingLoading(true);
+    const parsedData = await parseResumeFile(pdfFileUri, pdfFileName, fileMimeType);
+    setPdfParsingLoading(false);
+
+    if (parsedData) {
+      setBasicInfo(parsedData.basicInfo || basicInfo);
+      setEducation(parsedData.education || []);
+      setExperience(parsedData.experience || []);
+      setSkills(parsedData.skills || []);
+      setProjects(parsedData.projects || []);
+      setCertifications(parsedData.certifications || []);
+      
+      showAlert('Success', 'AI parsed your PDF resume! Check the fields and save.');
+      setIsNewResume(false);
+      setActiveTab('basic');
+    } else {
+      // Check the store error for more details
+      const storeError = useResumeStore.getState().error;
+      showAlert('Parsing Error', storeError || 'Failed to parse file. Please try pasting text manually.');
     }
   };
 
@@ -191,7 +262,7 @@ export default function ResumeEditorScreen() {
   };
 
   const addSkill = () => {
-    setSkills([...skills, { name: '', level: 'Intermediate' }]);
+    setSkills([...skills, { name: '' }]);
   };
   const removeSkill = (index) => {
     setSkills(skills.filter((_, i) => i !== index));
@@ -295,14 +366,14 @@ export default function ResumeEditorScreen() {
         <ScrollView contentContainerStyle={styles.setupContent} keyboardShouldPersistTaps="handled">
           <Text style={styles.setupTitle}>Resume Setup</Text>
           <Text style={styles.setupSubtitle}>
-            Would you like to paste and parse an existing resume using AI, or start entering your details manually?
+            Would you like to paste and parse an existing resume using AI, upload a PDF, or start entering your details manually?
           </Text>
 
           {/* Option A: Parser Paste box */}
           <View style={styles.setupCard}>
             <Text style={styles.setupCardTitle}>Paste Existing Resume (Fastest)</Text>
             <Text style={styles.setupCardSubtitle}>
-              Paste your raw text (from PDF, Word, or LinkedIn Profile) and our AI will extract basic details, experience, education, and skills.
+              Paste your raw text (from Word, or LinkedIn Profile) and our AI will extract basic details, experience, education, and skills.
             </Text>
 
             <TextInput
@@ -331,7 +402,39 @@ export default function ResumeEditorScreen() {
             </TouchableOpacity>
           </View>
 
-          {/* Option B: Manual builder */}
+          {/* Option B: Upload PDF File */}
+          <View style={styles.setupCard}>
+            <Text style={styles.setupCardTitle}>Upload PDF Resume</Text>
+            <Text style={styles.setupCardSubtitle}>
+              Upload a PDF file and our AI will extract and structure all your resume data automatically.
+            </Text>
+
+            <TouchableOpacity style={styles.pdfPickBtn} onPress={handlePickPDF}>
+              <Upload size={20} color="#38bdf8" style={{ marginRight: 8 }} />
+              <Text style={styles.pdfPickBtnText}>
+                {pdfFileName ? `Selected: ${pdfFileName}` : 'Choose PDF File'}
+              </Text>
+            </TouchableOpacity>
+
+            {pdfFileUri ? (
+              <TouchableOpacity 
+                style={[styles.parseBtn, { marginTop: 12 }]} 
+                onPress={handlePDFParseSubmit}
+                disabled={pdfParsingLoading}
+              >
+                {pdfParsingLoading ? (
+                  <ActivityIndicator color="#ffffff" size="small" />
+                ) : (
+                  <>
+                    <Sparkles size={18} color="#ffffff" style={{ marginRight: 8 }} />
+                    <Text style={styles.parseBtnText}>AI Parse PDF</Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            ) : null}
+          </View>
+
+          {/* Option C: Manual builder */}
           <TouchableOpacity 
             style={styles.manualBtn}
             onPress={() => {
@@ -503,7 +606,7 @@ export default function ResumeEditorScreen() {
                             placeholderTextColor="#64748b"
                             value={exp.endDate}
                             onChangeText={(val) => updateExperienceField(idx, 'endDate', val)}
-                            disabled={exp.isCurrent}
+                            editable={!exp.isCurrent}
                           />
                         </View>
                       </View>
@@ -649,13 +752,6 @@ export default function ResumeEditorScreen() {
                         placeholderTextColor="#64748b"
                         value={s.name}
                         onChangeText={(val) => updateSkillField(idx, 'name', val)}
-                      />
-                      <TextInput
-                        style={[styles.input, { width: 100, marginBottom: 0, marginRight: 10 }]}
-                        placeholder="Expert"
-                        placeholderTextColor="#64748b"
-                        value={s.level}
-                        onChangeText={(val) => updateSkillField(idx, 'level', val)}
                       />
                       <TouchableOpacity onPress={() => removeSkill(idx)} style={styles.deleteIconBtn}>
                         <Trash2 size={16} color="#f87171" />
@@ -1094,6 +1190,23 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 14,
     fontWeight: '700',
+  },
+  pdfPickBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#1e293b',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#38bdf8',
+    borderStyle: 'dashed',
+    height: 48,
+    paddingHorizontal: 16,
+  },
+  pdfPickBtnText: {
+    color: '#38bdf8',
+    fontSize: 14,
+    fontWeight: '600',
   },
   manualBtn: {
     flexDirection: 'row',

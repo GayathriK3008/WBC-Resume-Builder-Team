@@ -178,27 +178,30 @@ export const useResumeStore = create((set, get) => ({
     }
   },
 
-  // AI assistant: Parse uploaded PDF file
-  parseResumeFile: async (fileUri, fileName) => {
+  // AI assistant: Parse uploaded file (PDF, DOCX, Images, etc.)
+  parseResumeFile: async (fileUri, fileName, fileMimeType) => {
     set({ loading: true, error: null });
     try {
       const formData = new FormData();
       formData.append('resume', {
         uri: fileUri,
         name: fileName || 'resume.pdf',
-        type: 'application/pdf',
+        type: fileMimeType || 'application/pdf',
       });
 
-      const response = await api.post('/api/ai/parse', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      });
+      console.log('[parseResumeFile] Uploading:', { fileName, fileMimeType, fileUri: fileUri.substring(0, 50) });
       
+      const response = await api.post('/api/ai/parse', formData);
+      
+      console.log('[parseResumeFile] Success:', response.status, response.data.success);
       set({ loading: false });
       return response.data.resumeData;
     } catch (err) {
-      const errMsg = err.response?.data?.message || 'Failed to parse resume file';
+      const serverMsg = err.response?.data?.message;
+      const status = err.response?.status;
+      const fullError = `Status: ${status}, Message: ${serverMsg || err.message}`;
+      console.error('[parseResumeFile] Error:', fullError, JSON.stringify(err.response?.data || {}));
+      const errMsg = serverMsg || 'Failed to parse resume file';
       set({ error: errMsg, loading: false });
       return null;
     }
