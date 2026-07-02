@@ -3,21 +3,47 @@ import Resume from '../models/Resume.js';
 // @desc    Create a new resume
 // @route   POST /api/resumes
 // @access  Private
+// Helper to normalize array descriptions to strings
+const normalizeDescriptions = (data) => {
+  const normalized = { ...data };
+  if (normalized.experience) {
+    normalized.experience = normalized.experience.map(exp => ({
+      ...exp,
+      description: Array.isArray(exp.description) ? exp.description.join('\n') : (exp.description || '')
+    }));
+  }
+  if (normalized.education) {
+    normalized.education = normalized.education.map(edu => ({
+      ...edu,
+      description: Array.isArray(edu.description) ? edu.description.join('\n') : (edu.description || '')
+    }));
+  }
+  if (normalized.projects) {
+    normalized.projects = normalized.projects.map(proj => ({
+      ...proj,
+      description: Array.isArray(proj.description) ? proj.description.join('\n') : (proj.description || '')
+    }));
+  }
+  return normalized;
+};
+
 const createResume = async (req, res) => {
   try {
     const { title, templateId, basicInfo, education, experience, skills, projects, certifications, customSections } = req.body;
+
+    const normalized = normalizeDescriptions({ education, experience, skills, projects, certifications, customSections });
 
     const resume = await Resume.create({
       userId: req.user.id,
       title: title || 'My Resume',
       templateId: templateId || 'classic',
       basicInfo: basicInfo || { name: req.user.name, email: req.user.email, phone: '', website: '', location: '', summary: '' },
-      education: education || [],
-      experience: experience || [],
-      skills: skills || [],
-      projects: projects || [],
-      certifications: certifications || [],
-      customSections: customSections || [],
+      education: normalized.education || [],
+      experience: normalized.experience || [],
+      skills: normalized.skills || [],
+      projects: normalized.projects || [],
+      certifications: normalized.certifications || [],
+      customSections: normalized.customSections || [],
       versionHistory: []
     });
 
@@ -102,6 +128,13 @@ const updateResume = async (req, res) => {
       resume.versionHistory.pop();
     }
 
+    // Normalize incoming data to fix array descriptions
+    const normalizedData = normalizeDescriptions({
+      education: req.body.education,
+      experience: req.body.experience,
+      projects: req.body.projects,
+    });
+
     const fieldsToUpdate = [
       'title', 'templateId', 'basicInfo', 'education', 
       'experience', 'skills', 'projects', 'certifications', 'customSections'
@@ -109,7 +142,7 @@ const updateResume = async (req, res) => {
 
     fieldsToUpdate.forEach(field => {
       if (req.body[field] !== undefined) {
-        resume[field] = req.body[field];
+        resume[field] = normalizedData[field] || req.body[field];
       }
     });
 

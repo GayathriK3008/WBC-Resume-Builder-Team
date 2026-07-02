@@ -12,11 +12,12 @@ const __dirname = path.dirname(__filename);
 // Multer storage configuration for parsing file uploads
 const upload = multer({
   dest: path.join(__dirname, '../../uploads/'),
-  limits: { fileSize: 5 * 1024 * 1024 },
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB for image/document uploads
   fileFilter: (req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
-    if (ext !== '.pdf' && ext !== '.txt') {
-      return cb(new Error('Only PDF and plain text files are allowed'));
+    const allowed = ['.pdf', '.txt', '.doc', '.docx', '.png', '.jpg', '.jpeg'];
+    if (!allowed.includes(ext)) {
+      return cb(new Error('Unsupported file type. Please upload PDF, DOC, DOCX, TXT, PNG, or JPG.'));
     }
     cb(null, true);
   }

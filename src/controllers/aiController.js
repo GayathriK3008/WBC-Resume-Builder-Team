@@ -1,6 +1,22 @@
 import fs from 'fs';
+import path from 'path';
 import pdfParse from 'pdf-parse';
+import mammoth from 'mammoth';
+import { createWorker } from 'tesseract.js';
 import { generateSummary as aiGenerateSummary, enhanceExperience as aiEnhanceExperience, parseResumeText as aiParseResumeText } from '../utils/aiHelper.js';
+
+// Helper: Extract text from an image using Tesseract OCR
+const extractTextFromImage = async (imagePath) => {
+  try {
+    const worker = await createWorker('eng');
+    const { data: { text } } = await worker.recognize(imagePath);
+    await worker.terminate();
+    return text;
+  } catch (err) {
+    console.error('OCR extraction error:', err.message);
+    return '';
+  }
+};
 
 // @desc    Generate professional resume summary
 // @route   POST /api/ai/summary
@@ -40,29 +56,65 @@ const enhanceExperience = async (req, res) => {
   }
 };
 
-// @desc    Parse resume from text or uploaded PDF file
+// @desc    Parse resume from text or uploaded file (PDF, DOCX, TXT, Images)
 // @route   POST /api/ai/parse
 // @access  Private
 const parseResume = async (req, res) => {
+  let filePath = null;
+
+  console.log('[parseResume] ✅ Request received:');
+  console.log('[parseResume]   - body.rawText present:', !!req.body.rawText);
+  console.log('[parseResume]   - file present:', !!req.file);
+  
+  if (req.file) {
+    console.log('[parseResume]   - file.name:', req.file.originalname);
+    console.log('[parseResume]   - file.mimetype:', req.file.mimetype);
+    console.log('[parseResume]   - file.size:', req.file.size, 'bytes');
+    console.log('[parseResume]   - file.path:', req.file.path);
+  }
+  
   try {
     let rawText = '';
 
     if (req.body.rawText) {
       rawText = req.body.rawText;
+      console.log('[parseResume]   - rawText length:', rawText.length);
     } else if (req.file) {
-      const fileBuffer = fs.readFileSync(req.file.path);
-      
-      if (req.file.mimetype === 'application/pdf') {
+      filePath = req.file.path;
+      const fileBuffer = fs.readFileSync(filePath);
+      const mime = req.file.mimetype;
+      const ext = path.extname(req.file.originalname).toLowerCase();
+
+      console.log('[parseResume]   - recognized mime:', mime);
+      console.log('[parseResume]   - recognized ext:', ext);
+
+      if (mime === 'application/pdf' || ext === '.pdf') {
         const parsedPdf = await pdfParse(fileBuffer);
         rawText = parsedPdf.text;
-      } else if (req.file.mimetype === 'text/plain') {
+      } else if (mime === 'text/plain' || ext === '.txt') {
         rawText = fileBuffer.toString('utf-8');
+      } else if (mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || ext === '.docx') {
+        const result = await mammoth.extractRawText({ buffer: fileBuffer });
+        rawText = result.value;
+      } else if (mime === 'application/msword' || ext === '.doc') {
+        // .doc is harder to parse; try mammoth or fallback to raw text extraction
+        try {
+          const result = await mammoth.extractRawText({ buffer: fileBuffer });
+          rawText = result.value;
+        } catch (docErr) {
+          rawText = fileBuffer.toString('utf-8').replace(/[^\x20-\x7E\n]/g, ' ');
+        }
+      } else if (mime.startsWith('image/') || ['.png', '.jpg', '.jpeg'].includes(ext)) {
+        rawText = await extractTextFromImage(filePath);
       } else {
-        fs.unlinkSync(req.file.path);
-        return res.status(400).json({ success: false, message: 'Unsupported file type. Please upload a PDF or TXT file.' });
+        fs.unlinkSync(filePath);
+        filePath = null;
+        return res.status(400).json({ success: false, message: 'Unsupported file type. Please upload PDF, DOC, DOCX, TXT, PNG, or JPG.' });
       }
 
-      fs.unlinkSync(req.file.path);
+      // Clean up uploaded file
+      fs.unlinkSync(filePath);
+      filePath = null;
     } 
     
     if (!rawText || rawText.trim().length === 0) {
@@ -74,8 +126,8 @@ const parseResume = async (req, res) => {
     return res.json({ success: true, resumeData: structuredResume });
   } catch (error) {
     console.error(`AI Parser Controller Error: ${error.message}`);
-    if (req.file && fs.existsSync(req.file.path)) {
-      fs.unlinkSync(req.file.path);
+    if (filePath && fs.existsSync(filePath)) {
+      try { fs.unlinkSync(filePath); } catch (e) {}
     }
     return res.status(500).json({ success: false, message: 'Server error parsing resume data' });
   }

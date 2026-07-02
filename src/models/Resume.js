@@ -6,7 +6,7 @@ const educationSchema = new mongoose.Schema({
   fieldOfStudy: { type: String, default: '' },
   startDate: { type: String, default: '' },
   endDate: { type: String, default: '' },
-  description: { type: String, default: '' }
+  description: { type: mongoose.Schema.Types.Mixed, default: '' }
 }, { _id: true });
 
 const experienceSchema = new mongoose.Schema({
@@ -15,7 +15,7 @@ const experienceSchema = new mongoose.Schema({
   location: { type: String, default: '' },
   startDate: { type: String, default: '' },
   endDate: { type: String, default: '' },
-  description: { type: String, default: '' },
+  description: { type: mongoose.Schema.Types.Mixed, default: '' },
   isCurrent: { type: Boolean, default: false }
 }, { _id: true });
 

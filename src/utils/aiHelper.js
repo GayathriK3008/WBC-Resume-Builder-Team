@@ -85,8 +85,15 @@ const enhanceExperience = async (description, position) => {
  */
 const parseResumeText = async (rawText) => {
   const prompt = `
-  You are an expert AI Resume Parser. You will take the raw resume text provided and return a structured JSON matching the schema below.
+  You are an expert AI Resume Parser and Enhancer. You will take the raw resume text provided and return a structured JSON matching the schema below.
   Do not include any markdown styling like \`\`\`json or explanation text. Just return the valid JSON string.
+  
+  IMPORTANT RULES:
+  1. If any section (summary, experience descriptions, education descriptions, project descriptions) has very little content or is missing, ENHANCE and EXPAND it with professional, realistic-sounding content that would be appropriate for the role.
+  2. For the summary, write 2-3 compelling sentences if missing or too short.
+  3. For experience descriptions, generate 2-3 professional bullet points if missing or too short.
+  4. For skills, DO NOT include any "level" field. Only output the skill name.
+  5. Make the content look complete, professional, and well-formatted.
   
   Schema details:
   {
@@ -96,7 +103,7 @@ const parseResumeText = async (rawText) => {
       "phone": "Phone number",
       "website": "website/linkedin",
       "location": "City, State/Country",
-      "summary": "Brief summary"
+      "summary": "Professional summary (enhance if too short)"
     },
     "education": [
       {
@@ -105,7 +112,7 @@ const parseResumeText = async (rawText) => {
         "fieldOfStudy": "Major (e.g. Computer Science)",
         "startDate": "Year or Month Year",
         "endDate": "Year or Present",
-        "description": "Details"
+        "description": "Details (enhance if too short)"
       }
     ],
     "experience": [
@@ -115,17 +122,17 @@ const parseResumeText = async (rawText) => {
         "location": "City, State",
         "startDate": "Start Date",
         "endDate": "End Date or Present",
-        "description": "Bullet points or paragraph description",
+        "description": "Bullet points or paragraph description (enhance if too short)",
         "isCurrent": false
       }
     ],
     "skills": [
-      { "name": "SkillName", "level": "Expert/Intermediate/Beginner" }
+      { "name": "SkillName" }
     ],
     "projects": [
       {
         "name": "Project Name",
-        "description": "What it does",
+        "description": "What it does (enhance if too short)",
         "role": "Your role",
         "link": "link if any",
         "technologies": "React, Node.js"
@@ -151,16 +158,28 @@ const parseResumeText = async (rawText) => {
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
       });
       const jsonText = result.response.text().trim();
+      console.log('[AIParser] Raw Gemini response length:', jsonText.length);
+      console.log('[AIParser] Raw Gemini response preview:', jsonText.substring(0, 200));
+      
       // Clean up markdown block if model outputted it
-      const cleanJson = jsonText.replace(/^```json/, '').replace(/```$/, '').trim();
-      return JSON.parse(cleanJson);
+      const cleanJson = jsonText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+      
+      try {
+        const parsed = JSON.parse(cleanJson);
+        console.log('[AIParser] Successfully parsed JSON from Gemini');
+        return parsed;
+      } catch (parseErr) {
+        console.error('[AIParser] JSON parse failed:', parseErr.message);
+        console.error('[AIParser] Clean JSON that failed:', cleanJson.substring(0, 500));
+        throw new Error('AI returned invalid JSON');
+      }
     } catch (err) {
       console.error('Gemini parseResumeText failed, using regex mock parser:', err.message);
     }
   }
 
   // Regex-based offline fallback parser
-  console.log('Using offline regex mock parser.');
+  console.log('[AIParser] WARNING: Using offline regex mock parser.');
   const nameMatch = rawText.match(/^([A-Z][a-z]+(?:\s+[A-Z][a-z]+)+)/m) || [''];
   const emailMatch = rawText.match(/[\w.-]+@[\w.-]+\.\w+/) || [''];
   const phoneMatch = rawText.match(/\+?\d[\d -]{8,12}\d/) || [''];
@@ -206,7 +225,7 @@ const parseResumeText = async (rawText) => {
         isCurrent: true
       }
     ],
-    skills: skillsList.length > 0 ? skillsList : [{ name: 'Software Development', level: 'Expert' }],
+    skills: skillsList.length > 0 ? skillsList.map(s => ({ name: s.name })) : [{ name: 'Software Development' }],
     projects: [
       {
         name: 'Portfolio Website',
