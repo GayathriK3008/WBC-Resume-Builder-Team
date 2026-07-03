@@ -1,10 +1,10 @@
 {
   "expo": {
-    "name": "mobile",
+    "name": "WBC Resume Builder",
     "slug": "mobile",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/Workflow Favicon.png",
     "scheme": "mobile",
     "userInterfaceStyle": "automatic",
     "ios": {

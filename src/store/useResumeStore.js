@@ -207,5 +207,37 @@ export const useResumeStore = create((set, get) => ({
     }
   },
 
+  // AI assistant: Parse multiple uploaded files in a single request (PDF, Images, etc.)
+  parseResumeFiles: async (files) => {
+    set({ loading: true, error: null });
+    try {
+      const formData = new FormData();
+      
+      files.forEach((file, index) => {
+        formData.append('resumes', {
+          uri: file.uri,
+          name: file.name || `resume_${index + 1}.pdf`,
+          type: file.mimeType || 'application/pdf',
+        });
+      });
+
+      console.log(`[parseResumeFiles] Uploading ${files.length} files:`, files.map(f => f.name).join(', '));
+      
+      const response = await api.post('/api/ai/parse-multiple', formData);
+      
+      console.log('[parseResumeFiles] Success:', response.status, response.data.success);
+      set({ loading: false });
+      return response.data.resumeData;
+    } catch (err) {
+      const serverMsg = err.response?.data?.message;
+      const status = err.response?.status;
+      const fullError = `Status: ${status}, Message: ${serverMsg || err.message}`;
+      console.error('[parseResumeFiles] Error:', fullError, JSON.stringify(err.response?.data || {}));
+      const errMsg = serverMsg || 'Failed to parse resume files';
+      set({ error: errMsg, loading: false });
+      return null;
+    }
+  },
+
   clearError: () => set({ error: null })
 }));
