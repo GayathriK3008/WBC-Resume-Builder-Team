@@ -72,7 +72,8 @@ const exportPDFResume = async (req, res) => {
       });
     }
 
-    const filename = `${resume.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_resume.pdf`;
+    const name = resume.basicInfo?.name || resume.title || 'resume';
+    const filename = `${name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_resume.pdf`;
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     return res.send(pdfBuffer);
@@ -99,7 +100,8 @@ const exportATSResume = async (req, res) => {
 
     const atsText = getATSTextFormat(resume);
     res.setHeader('Content-Type', 'text/plain');
-    res.setHeader('Content-Disposition', `attachment; filename="${resume.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_ats.txt"`);
+    const name = resume.basicInfo?.name || resume.title || 'resume';
+    res.setHeader('Content-Disposition', `attachment; filename="${name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_ats.txt"`);
     return res.send(atsText);
   } catch (error) {
     console.error(`Export ATS Error: ${error.message}`);

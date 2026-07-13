@@ -342,6 +342,390 @@ const getHTMLTemplate = (resume, templateId = 'classic') => {
         margin-bottom: 30px;
       }
     `;
+  } else if (templateId === 'professional') {
+    // Professional Clean - Green accents, sharp corporate look
+    styles = `
+      body {
+        font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+        color: #1e293b;
+        line-height: 1.5;
+        margin: 40px;
+        font-size: 13.5px;
+        background: #ffffff;
+      }
+      a { color: #059669; text-decoration: none; }
+      .header {
+        background: linear-gradient(135deg, #065f46 0%, #10b981 100%);
+        margin: -40px -40px 30px -40px;
+        padding: 35px 40px;
+        color: #ffffff;
+      }
+      .name {
+        font-size: 30px;
+        font-weight: 700;
+        margin: 0;
+        letter-spacing: 0.5px;
+      }
+      .title-label {
+        font-size: 15px;
+        color: #a7f3d0;
+        margin-top: 4px;
+        font-weight: 400;
+      }
+      .contact-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 14px;
+        font-size: 12px;
+        color: #d1fae5;
+      }
+      .contact-grid span { margin-right: 4px; }
+      .contact-grid a { color: #a7f3d0; text-decoration: underline; }
+      .section {
+        margin-bottom: 22px;
+      }
+      .section-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: #065f46;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        border-bottom: 2px solid #10b981;
+        padding-bottom: 4px;
+        margin-bottom: 10px;
+      }
+      .item {
+        margin-bottom: 14px;
+        padding-left: 12px;
+        border-left: 3px solid #d1fae5;
+      }
+      .item-header {
+        display: flex;
+        justify-content: space-between;
+      }
+      .item-bold {
+        font-weight: 700;
+        color: #0f172a;
+        font-size: 14px;
+      }
+      .item-date {
+        color: #64748b;
+        font-size: 12px;
+        font-weight: 500;
+      }
+      .item-sub {
+        color: #475569;
+        font-size: 12.5px;
+        margin-top: 2px;
+      }
+      .item-desc {
+        margin-top: 5px;
+        color: #334155;
+        font-size: 13px;
+      }
+      .skills-box {
+        background: #f0fdf4;
+        padding: 12px 16px;
+        border-radius: 8px;
+        border: 1px solid #bbf7d0;
+        color: #065f46;
+        font-weight: 500;
+      }
+    `;
+  } else if (templateId === 'executive') {
+    // Executive Elite - Dark header with gold accents, premium feel
+    styles = `
+      body {
+        font-family: 'Georgia', 'Times New Roman', serif;
+        color: #1c1917;
+        line-height: 1.5;
+        margin: 0;
+        font-size: 13.5px;
+        background: #fafaf9;
+      }
+      .resume-container {
+        max-width: 800px;
+        margin: 0 auto;
+        background: #ffffff;
+        box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+      }
+      .header {
+        background: linear-gradient(135deg, #292524 0%, #44403c 100%);
+        color: #ffffff;
+        padding: 40px 45px;
+        border-bottom: 4px solid #d97706;
+      }
+      .name {
+        font-size: 34px;
+        font-weight: 700;
+        margin: 0;
+        letter-spacing: 1.5px;
+        color: #fef3c7;
+      }
+      .title-label {
+        font-size: 16px;
+        color: #fde68a;
+        margin-top: 6px;
+        font-weight: 400;
+        font-style: italic;
+      }
+      .contact-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin-top: 16px;
+        font-size: 12px;
+        color: #d6d3d1;
+      }
+      .contact-grid a { color: #fde68a; text-decoration: none; }
+      .body-content {
+        padding: 40px 45px;
+      }
+      .section {
+        margin-bottom: 25px;
+      }
+      .section-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: #d97706;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        border-bottom: 1px solid #e7e5e4;
+        padding-bottom: 6px;
+        margin-bottom: 12px;
+      }
+      .item {
+        margin-bottom: 15px;
+      }
+      .item-header {
+        display: flex;
+        justify-content: space-between;
+        border-bottom: 1px dotted #e7e5e4;
+        padding-bottom: 4px;
+        margin-bottom: 4px;
+      }
+      .item-bold {
+        font-weight: 700;
+        color: #292524;
+        font-size: 14px;
+      }
+      .item-date {
+        color: #78716c;
+        font-size: 12px;
+        font-style: italic;
+      }
+      .item-sub {
+        color: #57534e;
+        font-size: 12.5px;
+        font-style: italic;
+        margin-top: 2px;
+      }
+      .item-desc {
+        margin-top: 5px;
+        color: #44403c;
+        font-size: 13px;
+      }
+      .skills-box {
+        background: #fefce8;
+        padding: 12px 16px;
+        border-radius: 4px;
+        border-left: 4px solid #d97706;
+        color: #713f12;
+        font-weight: 500;
+      }
+    `;
+  } else if (templateId === 'compact') {
+    // Compact Pro - Space-efficient, dense, single column
+    styles = `
+      body {
+        font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+        color: #1e293b;
+        line-height: 1.35;
+        margin: 30px;
+        font-size: 12px;
+        background: #ffffff;
+      }
+      a { color: #1e40af; text-decoration: none; }
+      .header {
+        border-bottom: 2px solid #1e3a8a;
+        padding-bottom: 12px;
+        margin-bottom: 18px;
+      }
+      .name {
+        font-size: 24px;
+        font-weight: 800;
+        color: #1e3a8a;
+        margin: 0;
+      }
+      .title-label {
+        font-size: 13px;
+        color: #475569;
+        margin-top: 2px;
+        font-weight: 500;
+      }
+      .contact-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+        font-size: 11px;
+        color: #64748b;
+      }
+      .contact-grid span { margin-right: 2px; }
+      .section {
+        margin-bottom: 16px;
+      }
+      .section-title {
+        font-size: 12px;
+        font-weight: 700;
+        color: #1e3a8a;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        border-bottom: 1px solid #e2e8f0;
+        padding-bottom: 3px;
+        margin-bottom: 6px;
+      }
+      .item {
+        margin-bottom: 8px;
+      }
+      .item-header {
+        display: flex;
+        justify-content: space-between;
+      }
+      .item-bold {
+        font-weight: 700;
+        color: #0f172a;
+        font-size: 12.5px;
+      }
+      .item-date {
+        color: #64748b;
+        font-size: 11px;
+      }
+      .item-sub {
+        color: #475569;
+        font-size: 11.5px;
+        margin-top: 1px;
+      }
+      .item-desc {
+        margin-top: 2px;
+        color: #334155;
+        font-size: 11.5px;
+      }
+      .skills-box {
+        background: #f8fafc;
+        padding: 8px 12px;
+        border-radius: 4px;
+        border: 1px solid #e2e8f0;
+        font-size: 11.5px;
+      }
+    `;
+  } else if (templateId === 'elegant') {
+    // Elegant Modern - Two-column layout with rose accents
+    styles = `
+      body {
+        font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+        color: #1e293b;
+        line-height: 1.5;
+        margin: 0;
+        font-size: 13px;
+        background: #fdf2f8;
+      }
+      .resume-container {
+        max-width: 800px;
+        margin: 0 auto;
+        background: #ffffff;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      }
+      .header {
+        background: linear-gradient(135deg, #831843 0%, #db2777 100%);
+        color: #ffffff;
+        padding: 35px 40px;
+      }
+      .name {
+        font-size: 32px;
+        font-weight: 700;
+        margin: 0;
+        letter-spacing: 0.5px;
+      }
+      .title-label {
+        font-size: 16px;
+        color: #fbcfe8;
+        margin-top: 4px;
+        font-weight: 300;
+      }
+      .contact-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 14px;
+        font-size: 12px;
+        color: #fce7f3;
+      }
+      .contact-grid a { color: #fbcfe8; text-decoration: underline; }
+      .body-content {
+        padding: 30px 40px;
+        display: flex;
+        gap: 30px;
+      }
+      .left-column {
+        flex: 1;
+      }
+      .right-column {
+        flex: 2;
+      }
+      .section {
+        margin-bottom: 22px;
+      }
+      .section-title {
+        font-size: 13px;
+        font-weight: 700;
+        color: #be185d;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        border-bottom: 2px solid #fbcfe8;
+        padding-bottom: 4px;
+        margin-bottom: 10px;
+      }
+      .item {
+        margin-bottom: 12px;
+      }
+      .item-header {
+        display: flex;
+        justify-content: space-between;
+      }
+      .item-bold {
+        font-weight: 700;
+        color: #0f172a;
+        font-size: 13.5px;
+      }
+      .item-date {
+        color: #64748b;
+        font-size: 11px;
+      }
+      .item-sub {
+        color: #475569;
+        font-size: 12px;
+        margin-top: 2px;
+      }
+      .item-desc {
+        margin-top: 4px;
+        color: #334155;
+        font-size: 12.5px;
+      }
+      .skills-box {
+        background: #fdf2f8;
+        padding: 10px 14px;
+        border-radius: 8px;
+        border: 1px solid #fbcfe8;
+        color: #831843;
+        font-weight: 500;
+        font-size: 12px;
+      }
+      .right-column .section-title {
+        color: #db2777;
+      }
+    `;
   } else {
     // Classic
     styles = `
@@ -407,20 +791,50 @@ const getHTMLTemplate = (resume, templateId = 'classic') => {
     `;
   }
 
-  // Common body packaging wrapper for Creative
-  const wrapCreativeStart = templateId === 'creative' ? '<div class="resume-container">' : '';
-  const wrapCreativeHeaderEnd = templateId === 'creative' ? '</div><div class="body-content">' : '';
-  const wrapCreativeEnd = templateId === 'creative' ? '</div></div>' : '';
+  // Common body packaging wrapper for Creative, Executive, Elegant
+  const wrapContainerStart = (templateId === 'creative' || templateId === 'executive' || templateId === 'elegant') ? '<div class="resume-container">' : '';
+  const wrapHeaderEnd = templateId === 'creative' ? '</div><div class="body-content">' : '';
+  const wrapHeaderEndExec = templateId === 'executive' ? '</div><div class="body-content">' : '';
+  const wrapHeaderEndElegant = templateId === 'elegant' ? '</div><div class="body-content"><div class="left-column">' : '';
+  const wrapBodyEnd = templateId === 'creative' ? '</div></div>' : '';
+  const wrapBodyEndExec = templateId === 'executive' ? '</div></div>' : '';
+  const wrapBodyEndElegant = templateId === 'elegant' ? '</div></div></div>' : '';
+  const wrapElegantRightStart = templateId === 'elegant' ? '</div><div class="right-column">' : '';
+
+  // Determine which templates use the skills-box style
+  const useSkillsBox = templateId === 'modern' || templateId === 'creative' || templateId === 'professional' || templateId === 'executive' || templateId === 'compact' || templateId === 'elegant';
 
   // Render skills differently if block-based
   const skillsHTML = skills && skills.length > 0 ? `
     <div class="section">
       <div class="section-title">Skills</div>
-      ${templateId === 'modern' || templateId === 'creative' 
+      ${useSkillsBox
         ? `<div class="skills-box">${skillsList}</div>`
         : `<div class="item-desc">${skillsList}</div>`
       }
     </div>
+  ` : '';
+
+  // Determine which templates show title-label
+  const showTitleLabel = templateId !== 'minimalist' && templateId !== 'classic' && experience && experience.length > 0;
+
+  // For elegant template, split sections between left and right columns
+  const isElegant = templateId === 'elegant';
+  const leftSections = isElegant ? `
+    ${skillsHTML}
+    ${educationHTML}
+    ${certificationsHTML}
+  ` : '';
+  const rightSections = isElegant ? `
+    ${basicInfo.summary ? `
+      <div class="section">
+        <div class="section-title">Professional Summary</div>
+        <div class="item-desc">${text(basicInfo.summary)}</div>
+      </div>
+    ` : ''}
+    ${experienceHTML}
+    ${projectsHTML}
+    ${customHTML}
   ` : '';
 
   return `
@@ -434,10 +848,10 @@ const getHTMLTemplate = (resume, templateId = 'classic') => {
         </style>
       </head>
       <body>
-        ${wrapCreativeStart}
+        ${wrapContainerStart}
         <div class="header">
           <div class="name">${text(basicInfo.name)}</div>
-          ${templateId !== 'minimalist' && templateId !== 'classic' && experience && experience.length > 0 
+          ${showTitleLabel
             ? `<div class="title-label">${text(experience[0].position)}</div>` 
             : ''
           }
@@ -448,22 +862,31 @@ const getHTMLTemplate = (resume, templateId = 'classic') => {
             ${basicInfo.website ? `<span>| Website: <a href="${text(basicInfo.website)}" target="_blank">${text(basicInfo.website)}</a></span>` : ''}
           </div>
         </div>
-        ${wrapCreativeHeaderEnd}
+        ${wrapHeaderEnd}
+        ${wrapHeaderEndExec}
+        ${wrapHeaderEndElegant}
 
-        ${basicInfo.summary ? `
+        ${isElegant ? '' : (basicInfo.summary ? `
           <div class="section">
             <div class="section-title">Professional Summary</div>
             <div class="item-desc">${text(basicInfo.summary)}</div>
           </div>
-        ` : ''}
+        ` : '')}
 
-        ${experienceHTML}
-        ${educationHTML}
-        ${skillsHTML}
-        ${projectsHTML}
-        ${certificationsHTML}
-        ${customHTML}
-        ${wrapCreativeEnd}
+        ${isElegant ? '' : experienceHTML}
+        ${isElegant ? '' : educationHTML}
+        ${isElegant ? '' : skillsHTML}
+        ${isElegant ? '' : projectsHTML}
+        ${isElegant ? '' : certificationsHTML}
+        ${isElegant ? '' : customHTML}
+
+        ${isElegant ? leftSections : ''}
+        ${wrapElegantRightStart}
+        ${isElegant ? rightSections : ''}
+
+        ${wrapBodyEnd}
+        ${wrapBodyEndExec}
+        ${wrapBodyEndElegant}
       </body>
     </html>
   `;
