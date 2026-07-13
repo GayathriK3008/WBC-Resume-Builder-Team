@@ -25,7 +25,7 @@ import {
 import { useColorScheme } from "@/components/useColorScheme";
 import Colors from "@/constants/Colors";
 import { useAlert } from "@/src/hooks/useAlert";
-
+import KeyboardAvoidingWrapper from "@/components/KeyboardAvoidingWrapper";
 WebBrowser.maybeCompleteAuthSession();
 
 type RegisterForm = {
@@ -200,7 +200,7 @@ export default function RegisterScreen() {
       showAlert(
         "Google Sign Up Failed",
         googleResponse.error?.message ||
-          "Google authentication was not completed.",
+        "Google authentication was not completed.",
       );
       return;
     }
@@ -239,7 +239,7 @@ export default function RegisterScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={s.container} keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingWrapper contentContainerStyle={s.container}>
       <View style={s.cardContainer}>
         <View style={s.content}>
           {step === "info" ? (
@@ -300,7 +300,7 @@ export default function RegisterScreen() {
                 </Text>
               )}
 
-              <Text style={[s.label, ]}>Full Name</Text>
+              <Text style={[s.label,]}>Full Name</Text>
               <View style={s.inputContainer}>
                 <User size={18} color={colors.primary} style={s.icon} />
                 <Controller
@@ -463,7 +463,7 @@ export default function RegisterScreen() {
           </View>
         )}
       </View>
-    </ScrollView>
+    </KeyboardAvoidingWrapper>
   );
 }
 
@@ -472,11 +472,11 @@ const lightStyles = StyleSheet.create({
   container: {
     flexGrow: 1,
     backgroundColor: "#f2f2f7",
-    justifyContent: "center",
     paddingHorizontal: 24,
     paddingVertical: 24,
   },
   cardContainer: {
+    marginTop: 64,
     overflow: "hidden",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 8 },
@@ -720,11 +720,11 @@ const darkStyles = StyleSheet.create({
   container: {
     flexGrow: 1,
     backgroundColor: "#000000",
-    justifyContent: "center",
     paddingHorizontal: 24,
     paddingVertical: 24,
   },
   cardContainer: {
+    marginTop: 64,
     overflow: "hidden",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 8 },

@@ -1,11 +1,21 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Clipboard, Linking } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Linking } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useResumeStore } from '../../src/store/useResumeStore';
 import { getBaseUrl } from '../../src/services/api';
 import { Download, Link2, Copy, FileText, ChevronRight, History } from 'lucide-react-native';
 import api from '../../src/services/api';
 import { useAlert } from '@/src/hooks/useAlert';
+import { useColorScheme } from '@/components/useColorScheme';
+import Colors from '@/constants/Colors';
+
+function useTheme() {
+  const colorScheme = useColorScheme();
+  const isDark = colorScheme === "dark";
+  return { isDark, colors: Colors[colorScheme] };
+}
+
+const PINK = '#db4076';
 
 export default function ExportScreen() {
   const { id } = useLocalSearchParams();
@@ -15,11 +25,12 @@ export default function ExportScreen() {
   const [atsText, setAtsText] = useState('');
   const [atsModal, setAtsModal] = useState(false);
   const [loadingAts, setLoadingAts] = useState(false);
+  const { isDark, colors } = useTheme();
 
   if (!currentResume) {
     return (
-      <View style={styles.center}>
-        <Text style={styles.errorText}>No active resume data found.</Text>
+      <View style={[styles.center, { backgroundColor: colors.background }]}>
+        <Text style={[styles.errorText, { color: colors.error }]}>No active resume data found.</Text>
       </View>
     );
   }
@@ -38,19 +49,9 @@ export default function ExportScreen() {
           { 
             text: 'Open Link', 
             onPress: () => {
-              // Open the endpoint in standard system browser (attaching token isn't needed for public view,
-              // but for PDF export, the backend expects verifyToken. Since linking.openURL doesn't carry headers,
-              // we can configure the backend to accept a query token e.g. ?token=JWT, or for developer convenience,
-              // we can serve PDF downloads, or let the user print from the public view link!
-              // Let's open the PDF link. Wait, since PDF link requires Auth, we can pass the token as a query parameter!
-              // Let's check: our backend export PDF endpoint expects verifyToken middleware.
-              // To make it easy to load in a standard browser, we can append token as query: ?token=<JWT>.
-              // Let's modify the backend auth middleware to also check query token if header token is missing!
-              // That is a classic, bullet-proof developer secret for PDF generation downloads on mobile!
               const { useAuthStore } = require('../../src/store/useAuthStore');
               const token = useAuthStore.getState().token;
               const authenticatedPdfUrl = `${pdfDownloadUrl}?token=${token}`;
-              
               Linking.openURL(authenticatedPdfUrl);
             }
           }
@@ -62,7 +63,7 @@ export default function ExportScreen() {
   };
 
   const handleCopyLink = () => {
-    Clipboard.setString(shareLink);
+    require('react-native').Clipboard.setString(shareLink);
     showAlert('Copied', 'Shareable resume link copied to clipboard!');
   };
 
@@ -73,7 +74,6 @@ export default function ExportScreen() {
       setAtsText(response.data);
       setAtsModal(true);
     } catch (err) {
-      // If server returns text file stream directly
       if (err.response?.data) {
         setAtsText(err.response.data);
         setAtsModal(true);
@@ -87,7 +87,7 @@ export default function ExportScreen() {
 
   const handleCopyATS = () => {
     if (atsText) {
-      Clipboard.setString(atsText);
+      require('react-native').Clipboard.setString(atsText);
       showAlert('Copied', 'ATS plain text version copied to clipboard!');
     }
   };
@@ -100,95 +100,124 @@ export default function ExportScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.title}>{currentResume.title}</Text>
-      <Text style={styles.subtitle}>
+    <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.background }]}>
+      <Text style={[styles.title, { color: colors.textPrimary }]}>{currentResume.title}</Text>
+      <Text style={[styles.subtitle, { color: colors.textMuted }]}>
         Select how you would like to export and share your professional resume.
       </Text>
 
       <View style={styles.optionsList}>
         
-        {/* Option 1: PDF Export */}
-        <TouchableOpacity style={styles.optionCard} onPress={handleDownloadPDF}>
-          <View style={[styles.iconContainer, { backgroundColor: 'rgba(239, 68, 68, 0.12)' }]}>
-            <Download size={22} color="#ef4444" />
+        {/* PDF Export */}
+        <TouchableOpacity 
+          style={[styles.optionCard, { 
+            backgroundColor: isDark ? 'rgba(30, 41, 59, 0.8)' : '#ffffff',
+            borderColor: isDark ? 'rgba(255,255,255,0.08)' : colors.cardBorder,
+          }]} 
+          onPress={handleDownloadPDF}
+        >
+          <View style={[styles.iconContainer, { backgroundColor: 'rgba(219, 64, 118, 0.12)' }]}>
+            <Download size={22} color={PINK} />
           </View>
           <View style={styles.optionInfo}>
-            <Text style={styles.optionTitle}>Download PDF Document</Text>
-            <Text style={styles.optionDesc}>
+            <Text style={[styles.optionTitle, { color: colors.textPrimary }]}>Download PDF Document</Text>
+            <Text style={[styles.optionDesc, { color: colors.textMuted }]}>
               Generate a high-fidelity, print-ready PDF using your selected template style.
             </Text>
           </View>
-          <ChevronRight size={18} color="#64748b" />
+          <ChevronRight size={18} color={colors.textMuted} />
         </TouchableOpacity>
 
-        {/* Option 2: Shareable Web Link */}
-        <TouchableOpacity style={styles.optionCard} onPress={handleCopyLink}>
-          <View style={[styles.iconContainer, { backgroundColor: 'rgba(56, 189, 248, 0.12)' }]}>
-            <Link2 size={22} color="#38bdf8" />
+        {/* Shareable Link */}
+        <TouchableOpacity 
+          style={[styles.optionCard, { 
+            backgroundColor: isDark ? 'rgba(30, 41, 59, 0.8)' : '#ffffff',
+            borderColor: isDark ? 'rgba(255,255,255,0.08)' : colors.cardBorder,
+          }]} 
+          onPress={handleCopyLink}
+        >
+          <View style={[styles.iconContainer, { backgroundColor: 'rgba(219, 64, 118, 0.12)' }]}>
+            <Link2 size={22} color={PINK} />
           </View>
           <View style={styles.optionInfo}>
-            <Text style={styles.optionTitle}>Copy Shareable Web Link</Text>
-            <Text style={styles.optionDesc}>
-              Get a public, read-only URL of your resume to share with recruiters or attach to applications.
+            <Text style={[styles.optionTitle, { color: colors.textPrimary }]}>Copy Shareable Web Link</Text>
+            <Text style={[styles.optionDesc, { color: colors.textMuted }]}>
+              Get a public, read-only URL of your resume to share with recruiters.
             </Text>
           </View>
-          <ChevronRight size={18} color="#64748b" />
+          <ChevronRight size={18} color={colors.textMuted} />
         </TouchableOpacity>
 
-        {/* Option 3: ATS-Friendly Plain Text */}
-        <TouchableOpacity style={styles.optionCard} onPress={handleFetchATS} disabled={loadingAts}>
-          <View style={[styles.iconContainer, { backgroundColor: 'rgba(168, 85, 247, 0.12)' }]}>
-            <FileText size={22} color="#a855f7" />
+        {/* ATS Text */}
+        <TouchableOpacity 
+          style={[styles.optionCard, { 
+            backgroundColor: isDark ? 'rgba(30, 41, 59, 0.8)' : '#ffffff',
+            borderColor: isDark ? 'rgba(255,255,255,0.08)' : colors.cardBorder,
+          }]} 
+          onPress={handleFetchATS} 
+          disabled={loadingAts}
+        >
+          <View style={[styles.iconContainer, { backgroundColor: 'rgba(219, 64, 118, 0.12)' }]}>
+            <FileText size={22} color={PINK} />
           </View>
           <View style={styles.optionInfo}>
-            <Text style={styles.optionTitle}>ATS-Friendly Text Version</Text>
-            <Text style={styles.optionDesc}>
-              Extract candidate fields into a clean text block for copy-pasting into job portal applications.
+            <Text style={[styles.optionTitle, { color: colors.textPrimary }]}>ATS-Friendly Text Version</Text>
+            <Text style={[styles.optionDesc, { color: colors.textMuted }]}>
+              Extract candidate fields into a clean text block for copy-pasting into job portals.
             </Text>
           </View>
           {loadingAts ? (
-            <ActivityIndicator color="#a855f7" size="small" />
+            <ActivityIndicator color={PINK} size="small" />
           ) : (
-            <ChevronRight size={18} color="#64748b" />
+            <ChevronRight size={18} color={colors.textMuted} />
           )}
         </TouchableOpacity>
 
-        {/* Option 4: Version History */}
-        <TouchableOpacity style={styles.optionCard} onPress={handleNavigateVersions}>
-          <View style={[styles.iconContainer, { backgroundColor: 'rgba(14, 165, 233, 0.12)' }]}>
-            <History size={22} color="#0ea5e9" />
+        {/* Version History */}
+        <TouchableOpacity 
+          style={[styles.optionCard, { 
+            backgroundColor: isDark ? 'rgba(30, 41, 59, 0.8)' : '#ffffff',
+            borderColor: isDark ? 'rgba(255,255,255,0.08)' : colors.cardBorder,
+          }]} 
+          onPress={handleNavigateVersions}
+        >
+          <View style={[styles.iconContainer, { backgroundColor: 'rgba(219, 64, 118, 0.12)' }]}>
+            <History size={22} color={PINK} />
           </View>
           <View style={styles.optionInfo}>
-            <Text style={styles.optionTitle}>Browse Version Backups</Text>
-            <Text style={styles.optionDesc}>
-              View and restore older saves of this resume from your auto-save history list.
+            <Text style={[styles.optionTitle, { color: colors.textPrimary }]}>Browse Version Backups</Text>
+            <Text style={[styles.optionDesc, { color: colors.textMuted }]}>
+              View and restore older saves of this resume from your auto-save history.
             </Text>
           </View>
-          <ChevronRight size={18} color="#64748b" />
+          <ChevronRight size={18} color={colors.textMuted} />
         </TouchableOpacity>
-
       </View>
 
-      {/* ATS Text Modal View */}
+      {/* ATS Modal */}
       {atsModal && (
-        <View style={styles.atsContainer}>
+        <View style={[styles.atsContainer, { 
+          backgroundColor: isDark ? '#1e293b' : '#ffffff',
+          borderColor: isDark ? '#334155' : colors.cardBorder,
+        }]}>
           <View style={styles.atsHeader}>
-            <Text style={styles.atsTitle}>ATS Text Preview</Text>
-            <TouchableOpacity style={styles.copyBtn} onPress={handleCopyATS}>
-              <Copy size={14} color="#38bdf8" style={{ marginRight: 6 }} />
-              <Text style={styles.copyBtnText}>Copy Text</Text>
+            <Text style={[styles.atsTitle, { color: colors.textPrimary }]}>ATS Text Preview</Text>
+            <TouchableOpacity style={[styles.copyBtn, { backgroundColor: 'rgba(219, 64, 118, 0.12)' }]} onPress={handleCopyATS}>
+              <Copy size={14} color={PINK} style={{ marginRight: 6 }} />
+              <Text style={[styles.copyBtnText, { color: PINK }]}>Copy Text</Text>
             </TouchableOpacity>
           </View>
-          <ScrollView style={styles.atsBody} nestedScrollEnabled>
-            <Text style={styles.atsTextContent}>{atsText}</Text>
+          <ScrollView style={[styles.atsBody, { backgroundColor: isDark ? '#0f172a' : '#f1f5f9' }]} nestedScrollEnabled>
+            <Text style={[styles.atsTextContent, { color: colors.textSecondary }]}>{atsText}</Text>
           </ScrollView>
-          <TouchableOpacity style={styles.closeAtsBtn} onPress={() => setAtsModal(false)}>
-            <Text style={styles.closeAtsText}>Close Preview</Text>
+          <TouchableOpacity 
+            style={[styles.closeAtsBtn, { backgroundColor: isDark ? '#334155' : '#e2e8f0' }]} 
+            onPress={() => setAtsModal(false)}
+          >
+            <Text style={[styles.closeAtsText, { color: isDark ? '#cbd5e1' : '#475569' }]}>Close Preview</Text>
           </TouchableOpacity>
         </View>
       )}
-
     </ScrollView>
   );
 }
@@ -196,27 +225,23 @@ export default function ExportScreen() {
 const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
-    backgroundColor: '#0f172a',
     padding: 24,
   },
   center: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#0f172a',
   },
   errorText: {
-    color: '#ef4444',
+    fontSize: 14,
   },
   title: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#f8fafc',
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 14,
-    color: '#94a3b8',
     lineHeight: 20,
     marginBottom: 32,
   },
@@ -227,11 +252,14 @@ const styles = StyleSheet.create({
   optionCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(30, 41, 59, 0.6)',
     borderRadius: 20,
     padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.05)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 4,
+    elevation: 2,
   },
   iconContainer: {
     width: 44,
@@ -248,23 +276,23 @@ const styles = StyleSheet.create({
   optionTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#f8fafc',
     marginBottom: 4,
   },
   optionDesc: {
     fontSize: 12,
-    color: '#94a3b8',
     lineHeight: 16,
   },
-  // ATS Text Container
   atsContainer: {
-    backgroundColor: '#1e293b',
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#334155',
     padding: 20,
     marginTop: 16,
     maxHeight: 400,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 4,
+    elevation: 2,
   },
   atsHeader: {
     flexDirection: 'row',
@@ -275,29 +303,24 @@ const styles = StyleSheet.create({
   atsTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#cbd5e1',
   },
   copyBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(56, 189, 248, 0.12)',
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
   },
   copyBtnText: {
-    color: '#38bdf8',
     fontSize: 12,
     fontWeight: '700',
   },
   atsBody: {
-    backgroundColor: '#0f172a',
     borderRadius: 12,
     padding: 14,
     maxHeight: 250,
   },
   atsTextContent: {
-    color: '#cbd5e1',
     fontFamily: 'monospace',
     fontSize: 11,
     lineHeight: 16,
@@ -307,11 +330,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 16,
     height: 38,
-    backgroundColor: '#334155',
     borderRadius: 10,
   },
   closeAtsText: {
-    color: '#cbd5e1',
     fontSize: 13,
     fontWeight: '600',
   },

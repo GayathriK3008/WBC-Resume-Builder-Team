@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity,
-  ActivityIndicator, Modal, Animated, Easing
+  ActivityIndicator, Modal, Animated, Easing, TouchableWithoutFeedback
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
@@ -13,6 +13,7 @@ import {
 } from 'lucide-react-native';
 import { useAlert } from '@/src/hooks/useAlert';
 import { useColorScheme } from '@/components/useColorScheme';
+import KeyboardAvoidingWrapper from '@/components/KeyboardAvoidingWrapper';
 import Colors from '@/constants/Colors';
 
 function useTheme() {
@@ -94,7 +95,7 @@ function LoadingOverlay({ visible, message = 'Processing...', subMessage = '' }:
     <View style={globalStyles.loadingOverlay}>
       <View style={globalStyles.loadingOverlayContent}>
         <Animated.View style={{ transform: [{ rotate: spinInterpolation }] }}>
-          <RefreshCw size={36} color="#38bdf8" />
+          <RefreshCw size={36} color="#db4076" />
         </Animated.View>
         <Text style={globalStyles.loadingOverlayText}>{message}</Text>
         {subMessage ? (
@@ -557,7 +558,7 @@ export default function ResumeEditorScreen() {
 
       {/* SETUP SCREEN: Choose Manual or Parse Resume */}
       {activeTab === 'setup' && isNewResume && (
-        <ScrollView contentContainerStyle={s.setupContent} keyboardShouldPersistTaps="handled">
+        <KeyboardAvoidingWrapper contentContainerStyle={s.setupContent}>
           <Text style={s.setupTitle}>Resume Setup</Text>
           <Text style={s.setupSubtitle}>
             Would you like to paste and parse an existing resume using AI, upload files (PDF, images), or start entering your details manually?
@@ -656,7 +657,7 @@ export default function ResumeEditorScreen() {
             <Text style={s.manualBtnText}>Enter Manually from Scratch</Text>
             <ChevronRight size={18} color={s.manualBtnText.color} />
           </TouchableOpacity>
-        </ScrollView>
+        </KeyboardAvoidingWrapper>
       )}
 
       {/* Main wizard layouts (Tabs selection bar) */}
@@ -682,7 +683,7 @@ export default function ResumeEditorScreen() {
           </View>
 
           {/* Scrollable form panels */}
-          <ScrollView contentContainerStyle={s.formPanel} keyboardShouldPersistTaps="handled">
+          <KeyboardAvoidingWrapper contentContainerStyle={s.formPanel}>
 
             {/* TABS 1: Basic Personal Info */}
             {activeTab === 'basic' && (
@@ -741,7 +742,7 @@ export default function ResumeEditorScreen() {
                 <View style={s.labelRow}>
                   <Text style={s.label}>Professional Summary</Text>
                   <TouchableOpacity style={s.aiAssistBtn} onPress={() => setAiSummaryModal(true)}>
-                    <Sparkles size={13} color="#38bdf8" style={{ marginRight: 4 }} />
+                    <Sparkles size={13} color="#db4076" style={{ marginRight: 4 }} />
                     <Text style={s.aiAssistBtnText}>AI Suggest</Text>
                   </TouchableOpacity>
                 </View>
@@ -763,7 +764,7 @@ export default function ResumeEditorScreen() {
                 <View style={s.labelRow}>
                   <Text style={s.sectionTitle}>Work Experience</Text>
                   <TouchableOpacity style={s.addBtn} onPress={addExperience}>
-                    <Plus size={16} color="#38bdf8" style={{ marginRight: 4 }} />
+                    <Plus size={16} color="#db4076" style={{ marginRight: 4 }} />
                     <Text style={s.addBtnText}>Add</Text>
                   </TouchableOpacity>
                 </View>
@@ -834,7 +835,7 @@ export default function ResumeEditorScreen() {
                       <View style={s.labelRow}>
                         <Text style={s.label}>Description / Bullet Points</Text>
                         <TouchableOpacity style={s.aiAssistBtn} onPress={() => handleEnhanceExperienceDescription(idx)}>
-                          <Sparkles size={13} color="#38bdf8" style={{ marginRight: 4 }} />
+                          <Sparkles size={13} color="#db4076" style={{ marginRight: 4 }} />
                           <Text style={s.aiAssistBtnText}>AI Enhance</Text>
                         </TouchableOpacity>
                       </View>
@@ -859,7 +860,7 @@ export default function ResumeEditorScreen() {
                 <View style={s.labelRow}>
                   <Text style={s.sectionTitle}>Education</Text>
                   <TouchableOpacity style={s.addBtn} onPress={addEducation}>
-                    <Plus size={16} color="#38bdf8" style={{ marginRight: 4 }} />
+                    <Plus size={16} color="#db4076" style={{ marginRight: 4 }} />
                     <Text style={s.addBtnText}>Add</Text>
                   </TouchableOpacity>
                 </View>
@@ -947,7 +948,7 @@ export default function ResumeEditorScreen() {
                 <View style={s.labelRow}>
                   <Text style={s.sectionTitle}>Skills & Competencies</Text>
                   <TouchableOpacity style={s.addBtn} onPress={addSkill}>
-                    <Plus size={16} color="#38bdf8" style={{ marginRight: 4 }} />
+                    <Plus size={16} color="#db4076" style={{ marginRight: 4 }} />
                     <Text style={s.addBtnText}>Add</Text>
                   </TouchableOpacity>
                 </View>
@@ -979,7 +980,7 @@ export default function ResumeEditorScreen() {
                 <View style={s.labelRow}>
                   <Text style={s.sectionTitle}>Key Projects</Text>
                   <TouchableOpacity style={s.addBtn} onPress={addProject}>
-                    <Plus size={16} color="#38bdf8" style={{ marginRight: 4 }} />
+                    <Plus size={16} color="#db4076" style={{ marginRight: 4 }} />
                     <Text style={s.addBtnText}>Add</Text>
                   </TouchableOpacity>
                 </View>
@@ -1055,7 +1056,7 @@ export default function ResumeEditorScreen() {
                 <View style={s.labelRow}>
                   <Text style={s.sectionTitle}>Custom Sections</Text>
                   <TouchableOpacity style={s.addBtn} onPress={addCustomSection}>
-                    <Plus size={16} color="#38bdf8" style={{ marginRight: 4 }} />
+                    <Plus size={16} color="#db4076" style={{ marginRight: 4 }} />
                     <Text style={s.addBtnText}>Add Section</Text>
                   </TouchableOpacity>
                 </View>
@@ -1125,7 +1126,7 @@ export default function ResumeEditorScreen() {
                       ))}
 
                       <TouchableOpacity style={s.addCustomItemBtn} onPress={() => addCustomItem(sectIdx)}>
-                        <Plus size={14} color="#38bdf8" style={{ marginRight: 4 }} />
+                        <Plus size={14} color="#db4076" style={{ marginRight: 4 }} />
                         <Text style={s.addCustomItemBtnText}>Add Item</Text>
                       </TouchableOpacity>
                     </View>
@@ -1134,7 +1135,7 @@ export default function ResumeEditorScreen() {
               </View>
             )}
 
-          </ScrollView>
+          </KeyboardAvoidingWrapper>
 
           {/* Quick Real-time Preview Button */}
           <TouchableOpacity
@@ -1157,8 +1158,9 @@ export default function ResumeEditorScreen() {
 
       {/* MODAL: AI Summary Generator Parameters */}
       <Modal visible={aiSummaryModal} animationType="slide" transparent>
-        <View style={s.modalOverlay}>
-          <View style={s.modalContent}>
+        <KeyboardAvoidingWrapper scrollable={false} contentContainerStyle={s.modalOverlay}>
+          <TouchableWithoutFeedback onPress={(e) => e.stopPropagation()}>
+            <View style={s.modalContent}>
             <Text style={s.modalTitle}>AI Professional Summary</Text>
             <Text style={s.modalSubtitle}>
               Provide details about your career path, and our AI will build a professional summary layout for your resume header.
@@ -1212,11 +1214,13 @@ export default function ResumeEditorScreen() {
               </TouchableOpacity>
             </View>
           </View>
-        </View>
+          </TouchableWithoutFeedback>
+        </KeyboardAvoidingWrapper>
       </Modal>
     </View>
   );
 }
+
 
 // ─── Dark Styles (original dark theme) ─────────────────────────────────────────
 const darkStyles = StyleSheet.create({
@@ -1246,14 +1250,14 @@ const darkStyles = StyleSheet.create({
     fontWeight: '700',
     color: '#f8fafc',
     flex: 1,
-    textAlign: 'center',
+    textAlign: 'left',
     marginHorizontal: 12,
   },
   headerActions: { flexDirection: 'row', alignItems: 'center' },
   headerSaveBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0284c7',
+    backgroundColor: '#db4076',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
@@ -1282,7 +1286,7 @@ const darkStyles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.05)',
     marginBottom: 24,
   },
-  setupCardTitle: { fontSize: 16, fontWeight: '700', color: '#38bdf8', marginBottom: 8 },
+  setupCardTitle: { fontSize: 16, fontWeight: '700', color: '#db4076', marginBottom: 8 },
   setupCardSubtitle: { fontSize: 12, color: '#94a3b8', lineHeight: 16, marginBottom: 16 },
   parseInput: {
     backgroundColor: '#1e293b',
@@ -1298,7 +1302,7 @@ const darkStyles = StyleSheet.create({
   },
   parseBtn: {
     flexDirection: 'row',
-    backgroundColor: '#0284c7',
+    backgroundColor: '#db4076',
     borderRadius: 12,
     height: 44,
     alignItems: 'center',
@@ -1312,12 +1316,12 @@ const darkStyles = StyleSheet.create({
     backgroundColor: '#1e293b',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#38bdf8',
+    borderColor: '#db4076',
     borderStyle: 'dashed',
     height: 48,
     paddingHorizontal: 16,
   },
-  pdfPickBtnText: { color: '#38bdf8', fontSize: 14, fontWeight: '600' },
+  pdfPickBtnText: { color: '#db4076', fontSize: 14, fontWeight: '600' },
   selectedFilesContainer: { marginTop: 12, gap: 8 },
   selectedFileItem: {
     flexDirection: 'row',
@@ -1370,9 +1374,9 @@ const darkStyles = StyleSheet.create({
     borderBottomWidth: 2,
     borderBottomColor: 'transparent',
   },
-  tabButtonActive: { borderBottomColor: '#38bdf8' },
+  tabButtonActive: { borderBottomColor: '#db4076' },
   tabButtonText: { color: '#94a3b8', fontSize: 13, fontWeight: '600' },
-  tabButtonTextActive: { color: '#38bdf8' },
+  tabButtonTextActive: { color: '#db4076' },
   formPanel: { padding: 24, paddingBottom: 120 },
   sectionForm: { width: '100%' },
   sectionTitle: { fontSize: 18, fontWeight: '800', color: '#f8fafc', marginBottom: 20 },
@@ -1405,21 +1409,21 @@ const darkStyles = StyleSheet.create({
   aiAssistBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(56, 189, 248, 0.12)',
+    backgroundColor: 'rgba(219, 64, 118, 0.12)',
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
   },
-  aiAssistBtnText: { color: '#38bdf8', fontSize: 11, fontWeight: '700' },
+  aiAssistBtnText: { color: '#db4076', fontSize: 11, fontWeight: '700' },
   addBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(56, 189, 248, 0.12)',
+    backgroundColor: 'rgba(219, 64, 118, 0.12)',
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
   },
-  addBtnText: { color: '#38bdf8', fontSize: 12, fontWeight: '700' },
+  addBtnText: { color: '#db4076', fontSize: 12, fontWeight: '700' },
   infoText: {
     color: '#64748b',
     fontStyle: 'italic',
@@ -1440,7 +1444,7 @@ const darkStyles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 10,
   },
-  cardHeaderNumber: { color: '#38bdf8', fontWeight: '700', fontSize: 13 },
+  cardHeaderNumber: { color: '#db4076', fontWeight: '700', fontSize: 13 },
   deleteIconBtn: {
     backgroundColor: 'rgba(239, 68, 68, 0.15)',
     padding: 10,
@@ -1459,14 +1463,14 @@ const darkStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    borderColor: 'rgba(56, 189, 248, 0.3)',
+    borderColor: 'rgba(219, 64, 118, 0.3)',
     borderWidth: 1,
     borderStyle: 'dashed',
     borderRadius: 10,
     paddingVertical: 10,
     marginTop: 8,
   },
-  addCustomItemBtnText: { color: '#38bdf8', fontSize: 12, fontWeight: '600' },
+  addCustomItemBtnText: { color: '#db4076', fontSize: 12, fontWeight: '600' },
   previewFloatBtn: {
     position: 'absolute',
     bottom: 24,
@@ -1474,11 +1478,11 @@ const darkStyles = StyleSheet.create({
     transform: [{ translateX: -70 }],
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0284c7',
+    backgroundColor: '#db4076',
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderRadius: 24,
-    shadowColor: '#0284c7',
+    shadowColor: '#db4076',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 6,
@@ -1528,7 +1532,7 @@ const darkStyles = StyleSheet.create({
   modalGenBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0284c7',
+    backgroundColor: '#db4076',
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 8,
@@ -1564,14 +1568,14 @@ const lightStyles = StyleSheet.create({
     fontWeight: '700',
     color: '#0f172a',
     flex: 1,
-    textAlign: 'center',
+    textAlign: 'left',
     marginHorizontal: 12,
   },
   headerActions: { flexDirection: 'row', alignItems: 'center' },
   headerSaveBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0284c7',
+    backgroundColor: '#db4076',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
@@ -1605,7 +1609,7 @@ const lightStyles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 2,
   },
-  setupCardTitle: { fontSize: 16, fontWeight: '700', color: '#0284c7', marginBottom: 8 },
+  setupCardTitle: { fontSize: 16, fontWeight: '700', color: '#db4076', marginBottom: 8 },
   setupCardSubtitle: { fontSize: 12, color: '#64748b', lineHeight: 16, marginBottom: 16 },
   parseInput: {
     backgroundColor: '#f1f5f9',
@@ -1621,7 +1625,7 @@ const lightStyles = StyleSheet.create({
   },
   parseBtn: {
     flexDirection: 'row',
-    backgroundColor: '#0284c7',
+    backgroundColor: '#db4076',
     borderRadius: 12,
     height: 44,
     alignItems: 'center',
@@ -1635,12 +1639,12 @@ const lightStyles = StyleSheet.create({
     backgroundColor: '#f1f5f9',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#0284c7',
+    borderColor: '#db4076',
     borderStyle: 'dashed',
     height: 48,
     paddingHorizontal: 16,
   },
-  pdfPickBtnText: { color: '#0284c7', fontSize: 14, fontWeight: '600' },
+  pdfPickBtnText: { color: '#db4076', fontSize: 14, fontWeight: '600' },
   selectedFilesContainer: { marginTop: 12, gap: 8 },
   selectedFileItem: {
     flexDirection: 'row',
@@ -1693,9 +1697,9 @@ const lightStyles = StyleSheet.create({
     borderBottomWidth: 2,
     borderBottomColor: 'transparent',
   },
-  tabButtonActive: { borderBottomColor: '#0284c7' },
+  tabButtonActive: { borderBottomColor: '#db4076' },
   tabButtonText: { color: '#94a3b8', fontSize: 13, fontWeight: '600' },
-  tabButtonTextActive: { color: '#0284c7' },
+  tabButtonTextActive: { color: '#db4076' },
   formPanel: { padding: 24, paddingBottom: 120 },
   sectionForm: { width: '100%' },
   sectionTitle: { fontSize: 18, fontWeight: '800', color: '#0f172a', marginBottom: 20 },
@@ -1728,21 +1732,21 @@ const lightStyles = StyleSheet.create({
   aiAssistBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(2, 132, 199, 0.1)',
+    backgroundColor: 'rgba(219, 64, 118, 0.1)',
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
   },
-  aiAssistBtnText: { color: '#0284c7', fontSize: 11, fontWeight: '700' },
+  aiAssistBtnText: { color: '#db4076', fontSize: 11, fontWeight: '700' },
   addBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(2, 132, 199, 0.1)',
+    backgroundColor: 'rgba(219, 64, 118, 0.1)',
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
   },
-  addBtnText: { color: '#0284c7', fontSize: 12, fontWeight: '700' },
+  addBtnText: { color: '#db4076', fontSize: 12, fontWeight: '700' },
   infoText: {
     color: '#94a3b8',
     fontStyle: 'italic',
@@ -1768,7 +1772,7 @@ const lightStyles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 10,
   },
-  cardHeaderNumber: { color: '#0284c7', fontWeight: '700', fontSize: 13 },
+  cardHeaderNumber: { color: '#db4076', fontWeight: '700', fontSize: 13 },
   deleteIconBtn: {
     backgroundColor: 'rgba(239, 68, 68, 0.1)',
     padding: 10,
@@ -1787,14 +1791,14 @@ const lightStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    borderColor: 'rgba(2, 132, 199, 0.3)',
+    borderColor: 'rgba(219, 64, 118, 0.3)',
     borderWidth: 1,
     borderStyle: 'dashed',
     borderRadius: 10,
     paddingVertical: 10,
     marginTop: 8,
   },
-  addCustomItemBtnText: { color: '#0284c7', fontSize: 12, fontWeight: '600' },
+  addCustomItemBtnText: { color: '#db4076', fontSize: 12, fontWeight: '600' },
   previewFloatBtn: {
     position: 'absolute',
     bottom: 24,
@@ -1802,11 +1806,11 @@ const lightStyles = StyleSheet.create({
     transform: [{ translateX: -70 }],
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0284c7',
+    backgroundColor: '#db4076',
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderRadius: 24,
-    shadowColor: '#0284c7',
+    shadowColor: '#db4076',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 6,
@@ -1856,7 +1860,7 @@ const lightStyles = StyleSheet.create({
   modalGenBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0284c7',
+    backgroundColor: '#db4076',
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 8,

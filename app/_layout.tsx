@@ -48,6 +48,7 @@ export default function RootLayout() {
               headerTintColor: '#f8fafc',
               headerTitleStyle: { fontWeight: 'bold', color: '#f8fafc' },
               contentStyle: { backgroundColor: '#0f172a' },
+              keyboardHandlingEnabled: false,
             }}
           >
             {/* Landing Page */}
@@ -62,7 +63,7 @@ export default function RootLayout() {
             {/* Resume Flow Screens */}
             <Stack.Screen
               name="resume/select-template"
-              options={{ title: 'Choose Template', headerBackTitle: 'Back' }}
+               options={{ headerShown: false }}
             />
             <Stack.Screen
               name="resume/editor"
@@ -70,7 +71,10 @@ export default function RootLayout() {
             />
             <Stack.Screen
               name="resume/preview"
-              options={{ title: 'Live Preview' }}
+              options={{ 
+                headerShown: false,
+                // title: 'Live Preview' 
+              }}
             />
             <Stack.Screen
               name="resume/versions"

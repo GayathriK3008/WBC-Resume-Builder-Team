@@ -19,7 +19,7 @@ export default function ResumeScreen() {
   const { showAlert } = useAlert();
   const { user, logout } = useAuthStore();
   const { resumes, fetchMyResumes, deleteResume, cloneResume, loading } = useResumeStore();
-
+// console.log('resumes in child', resumes[0].basicInfo.name)
   useFocusEffect(
     React.useCallback(() => {
       fetchMyResumes();
@@ -287,7 +287,7 @@ export default function ResumeScreen() {
     },
   });
 
-  const renderResumeCard = ({ item }) => {
+  const renderResumeCard = ({ item }: { item: any }) => {
     const progress = calculateProgress(item);
     return (
       <View style={s.resumeCard}>
@@ -296,7 +296,7 @@ export default function ResumeScreen() {
             <View style={s.cardIcon}>
               <FileText size={20} color={theme.primary} />
             </View>
-            <Text style={s.cardTitle} numberOfLines={1}>{item.title}</Text>
+            <Text style={s.cardTitle} numberOfLines={1}>{item.basicInfo.name || item.title}</Text>
           </View>
           <Text style={s.templateTag}>{item.templateId}</Text>
         </View>

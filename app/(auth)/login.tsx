@@ -9,7 +9,7 @@ import { Mail, LogIn, Globe } from 'lucide-react-native';
 import { useColorScheme } from '@/components/useColorScheme';
 import Colors from '@/constants/Colors';
 import { useAlert } from '@/src/hooks/useAlert';
-
+import KeyboardAvoidingWrapper from '@/components/KeyboardAvoidingWrapper';
 WebBrowser.maybeCompleteAuthSession();
 
 type LoginForm = {
@@ -175,7 +175,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={s.container} keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingWrapper contentContainerStyle={s.container}>
       <View style={s.cardContainer}>
         {/* Header */}
         {/* <View style={s.header}>
@@ -250,8 +250,8 @@ export default function LoginScreen() {
               </View>
 
               <Text style={[s.timerText, timeLeft <= 60 && s.timerCritical]}>
-                {timeLeft > 0 
-                  ? `Expires in ${Math.floor(timeLeft / 60)}:${(timeLeft % 60).toString().padStart(2, '0')}` 
+                {timeLeft > 0
+                  ? `Expires in ${Math.floor(timeLeft / 60)}:${(timeLeft % 60).toString().padStart(2, '0')}`
                   : 'Code expired'
                 }
               </Text>
@@ -320,7 +320,7 @@ export default function LoginScreen() {
           </View>
         )}
       </View>
-    </ScrollView>
+    </KeyboardAvoidingWrapper>
   );
 }
 
@@ -329,11 +329,11 @@ const lightStyles = StyleSheet.create({
   container: {
     flexGrow: 1,
     backgroundColor: "#f2f2f7",
-    justifyContent: 'center',
     paddingHorizontal: 24,
     paddingVertical: 48,
   },
   cardContainer: {
+    marginTop: 64,
     backgroundColor: '#ffffff',
     borderRadius: 24,
     borderWidth: 1,
@@ -354,7 +354,7 @@ const lightStyles = StyleSheet.create({
   logoText: {
     fontSize: 32,
     fontWeight: '800',
-    color: '#f6bc3d',
+    color: '#db4076',
     letterSpacing: -0.5,
   },
   subText: {
@@ -530,6 +530,9 @@ const lightStyles = StyleSheet.create({
     paddingHorizontal: 32,
     borderTopWidth: 1,
     borderTopColor: '#dedede',
+    backgroundColor: '#ffffff',
+    borderRadius: 24,
+    marginTop: 0,
   },
   footerText: {
     color: '#888888',
@@ -546,13 +549,13 @@ const lightStyles = StyleSheet.create({
 const darkStyles = StyleSheet.create({
   container: {
     flexGrow: 1,
-    backgroundColor: '#000000',
-    justifyContent: 'center',
+    backgroundColor: '#0f172a',
     paddingHorizontal: 24,
     paddingVertical: 48,
   },
   cardContainer: {
-    backgroundColor: '#1a1a1a',
+    marginTop: 64,
+    backgroundColor: '#000000',
     borderRadius: 24,
     borderWidth: 1,
     borderColor: '#333333',
@@ -572,7 +575,7 @@ const darkStyles = StyleSheet.create({
   logoText: {
     fontSize: 32,
     fontWeight: '800',
-    color: '#f6bc3d',
+    color: '#db4076',
     letterSpacing: -0.5,
   },
   subText: {
@@ -662,7 +665,7 @@ const darkStyles = StyleSheet.create({
   },
   emailDisplay: {
     fontSize: 14,
-    color: '#f6bc3d',
+    color: '#db4076',
     fontWeight: '600',
     marginBottom: 24,
   },
@@ -748,13 +751,16 @@ const darkStyles = StyleSheet.create({
     paddingHorizontal: 32,
     borderTopWidth: 1,
     borderTopColor: '#333333',
+    backgroundColor: '#000000',
+    borderRadius: 24,
+    marginTop: 0,
   },
   footerText: {
     color: '#999999',
     fontSize: 14,
   },
   footerLink: {
-    color: '#f6bc3d',
+    color: '#db4076',
     fontSize: 14,
     fontWeight: '600',
   },

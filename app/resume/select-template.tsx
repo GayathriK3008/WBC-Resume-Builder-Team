@@ -1,50 +1,101 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useResumeStore } from '../../src/store/useResumeStore';
-import { ChevronRight, LayoutGrid, Check } from 'lucide-react-native';
+import { ChevronRight, Check, Moon, Sun, ArrowLeft } from 'lucide-react-native';
 import { useAlert } from '@/src/hooks/useAlert';
+import { useColorScheme } from '@/components/useColorScheme';
+import Colors from '@/constants/Colors';
+
+function useTheme() {
+  const colorScheme = useColorScheme();
+  const isDark = colorScheme === "dark";
+  return { isDark, colors: Colors[colorScheme] };
+}
 
 const TEMPLATES = [
   {
     id: 'modern',
     name: 'Modern Executive',
-    description: 'Clean Helvetica sans-serif with deep blue accents. Excellent for tech, engineering, and product roles.',
+    description: 'Clean sans-serif with deep blue accents. Excellent for tech, engineering, and product roles.',
     gradient: ['#1e3a8a', '#3b82f6'],
-    features: ['Sans-serif typography', 'Bold accents', 'Optimal layout space']
+    features: ['Sans-serif', 'Bold accents', 'Optimal layout'],
+    category: 'Professional'
   },
   {
     id: 'classic',
     name: 'Classic Academic',
-    description: 'Traditional Times New Roman layout. Best for banking, legal, academic, and executive applications.',
+    description: 'Traditional serif layout. Best for banking, legal, academic, and executive roles.',
     gradient: ['#1e293b', '#64748b'],
-    features: ['Serif layout', 'Centered styling', 'Compact ATS-safe spacing']
+    features: ['Serif layout', 'Centered', 'ATS-safe'],
+    category: 'Classic'
   },
   {
     id: 'minimalist',
     name: 'Minimal Writer',
-    description: 'Elegant Garamond design with generous white space. Ideal for writers, designers, and consultants.',
+    description: 'Elegant serif design with generous white space. Ideal for writers, designers, consultants.',
     gradient: ['#0f172a', '#334155'],
-    features: ['Minimalist lines', 'Spacious padding', 'Elegant typography']
+    features: ['Clean lines', 'Spacious', 'Elegant'],
+    category: 'Minimal'
   },
   {
     id: 'creative',
     name: 'Creative Portfolio',
-    description: 'Stunning purple-to-indigo header layout. Perfect for marketing, startup roles, and design applicants.',
+    description: 'Stunning purple-to-indigo gradient header. Perfect for marketing, startup, and design roles.',
     gradient: ['#764ba2', '#667eea'],
-    features: ['Colorful banner', 'Creative badges', 'High visual engagement']
+    features: ['Colorful banner', 'Creative', 'Visual'],
+    category: 'Creative'
+  },
+  {
+    id: 'professional',
+    name: 'Professional Clean',
+    description: 'Sharp professional layout with green accents. Great for corporate, management, and consulting.',
+    gradient: ['#065f46', '#10b981'],
+    features: ['Clean design', 'Green accents', 'Corporate'],
+    category: 'Professional'
+  },
+  {
+    id: 'executive',
+    name: 'Executive Elite',
+    description: 'Premium dark header with gold accents. Designed for senior leadership and C-suite roles.',
+    gradient: ['#451a03', '#d97706'],
+    features: ['Dark header', 'Gold accents', 'Premium'],
+    category: 'Professional'
+  },
+  {
+    id: 'compact',
+    name: 'Compact Pro',
+    description: 'Space-efficient single-column layout. Perfect for experienced professionals with dense work history.',
+    gradient: ['#1e3a8a', '#1e40af'],
+    features: ['Space-saver', 'Single column', 'Dense info'],
+    category: 'Advanced'
+  },
+  {
+    id: 'elegant',
+    name: 'Elegant Modern',
+    description: 'Refined two-column layout with subtle rose accents. Stands out for creative & marketing fields.',
+    gradient: ['#831843', '#db2777'],
+    features: ['Two-column', 'Rose accents', 'Refined'],
+    category: 'Advanced'
   }
 ];
+
+const CATEGORIES = ['Professional', 'Classic', 'Minimal', 'Creative', 'Advanced'];
 
 export default function SelectTemplateScreen() {
   const router = useRouter();
   const { showAlert } = useAlert();
   const { createNewResume, loading } = useResumeStore();
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const { isDark, colors } = useTheme();
 
-  const handleSelectTemplate = async (templateId, templateName) => {
+  const filteredTemplates = selectedCategory === 'All'
+    ? TEMPLATES
+    : TEMPLATES.filter(t => t.category === selectedCategory);
+
+  const handleSelectTemplate = async (templateId: string, templateName: string) => {
     if (loading) return;
 
-    // Create a base resume with default name
     const initialTitle = `My ${templateName}`;
     const newResume = await createNewResume(initialTitle, templateId);
 
@@ -59,142 +110,288 @@ export default function SelectTemplateScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.title}>Select a Template</Text>
-      <Text style={styles.subtitle}>
-        Choose the visual style that matches your target industry. You can easily switch templates later.
-      </Text>
-
-      <View style={styles.grid}>
-        {TEMPLATES.map((tpl) => (
-          <TouchableOpacity
-            key={tpl.id}
-            style={styles.card}
-            onPress={() => handleSelectTemplate(tpl.id, tpl.name)}
-            disabled={loading}
-          >
-            {/* Visual Thumbnail Gradient */}
-            <View style={[styles.thumbnail, { backgroundColor: tpl.gradient[0] }]}>
-              <LayoutGrid size={32} color="#ffffff" style={{ opacity: 0.6 }} />
-              <View style={styles.thumbnailBadge}>
-                <Text style={styles.thumbnailBadgeText}>{tpl.id.toUpperCase()}</Text>
-              </View>
-            </View>
-
-            {/* Content info */}
-            <View style={styles.cardBody}>
-              <Text style={styles.cardName}>{tpl.name}</Text>
-              <Text style={styles.cardDesc}>{tpl.description}</Text>
-              
-              {/* Features badges */}
-              <View style={styles.featuresRow}>
-                {tpl.features.map((feat, idx) => (
-                  <View key={idx} style={styles.featureBadge}>
-                    <Check size={10} color="#38bdf8" style={{ marginRight: 3 }} />
-                    <Text style={styles.featureText}>{feat}</Text>
-                  </View>
-                ))}
-              </View>
-            </View>
-
-            <View style={styles.arrowContainer}>
-              <ChevronRight size={20} color="#475569" />
-            </View>
-          </TouchableOpacity>
-        ))}
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      {/* Custom Header matching editor style */}
+      <View style={[styles.header, { 
+        backgroundColor: isDark ? '#1e293b' : '#ffffff',
+        borderBottomColor: isDark ? 'rgba(255,255,255,0.05)' : '#e2e8f0'
+      }]}>
+        <TouchableOpacity style={styles.headerBack} onPress={() => router.back()}>
+          <ArrowLeft size={20} color={isDark ? '#f8fafc' : '#0f172a'} />
+        </TouchableOpacity>
+        <Text style={[styles.headerTitle, { color: isDark ? '#f8fafc' : '#0f172a' }]} numberOfLines={1}>
+          Select Template
+        </Text>
       </View>
-    </ScrollView>
+
+      <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.background }]}>
+        {/* Header description */}
+        <View style={styles.headerRow}>
+          <View style={styles.headerTextWrap}>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>Choose Your Style</Text>
+            <Text style={[styles.subtitle, { color: colors.textMuted }]}>
+              Pick a template that matches your target industry. You can switch later in preview.
+            </Text>
+          </View>
+        </View>
+
+        {/* Category Filter Chips */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.categoriesRow}>
+          {['All', ...CATEGORIES].map(cat => (
+            <TouchableOpacity
+              key={cat}
+              style={[
+                styles.categoryChip,
+                {
+                  backgroundColor: selectedCategory === cat
+                    ? colors.accent
+                    : isDark ? '#1e293b' : '#f1f5f9',
+                  borderColor: selectedCategory === cat
+                    ? colors.accent
+                    : isDark ? '#334155' : '#e2e8f0'
+                }
+              ]}
+              onPress={() => setSelectedCategory(cat)}
+            >
+              <Text style={[
+                styles.categoryChipText,
+                {
+                  color: selectedCategory === cat
+                    ? '#ffffff'
+                    : colors.textMuted
+                }
+              ]}>{cat}</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+
+        {/* Template Grid */}
+        <View style={styles.grid}>
+          {filteredTemplates.map((tpl) => (
+            <TouchableOpacity
+              key={tpl.id}
+              style={[
+                styles.card,
+                {
+                  backgroundColor: isDark ? 'rgba(30, 41, 59, 0.8)' : '#ffffff',
+                  borderColor: isDark ? 'rgba(255,255,255,0.08)' : colors.cardBorder,
+                }
+              ]}
+              onPress={() => handleSelectTemplate(tpl.id, tpl.name)}
+              disabled={loading}
+              activeOpacity={0.7}
+            >
+              {/* Realistic Template Preview Thumbnail */}
+              <View style={[styles.thumbnail, { backgroundColor: tpl.gradient[0] }]}>
+                <View style={styles.previewContent}>
+                  <View style={[styles.previewLine, { width: '70%', height: 4, backgroundColor: 'rgba(255,255,255,0.7)', borderRadius: 2, marginBottom: 6 }]} />
+                  <View style={[styles.previewLine, { width: '50%', height: 3, backgroundColor: 'rgba(255,255,255,0.4)', borderRadius: 2, marginBottom: 12 }]} />
+                  <View style={[styles.previewLine, { width: '90%', height: 2, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 1, marginBottom: 3 }]} />
+                  <View style={[styles.previewLine, { width: '85%', height: 2, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 1, marginBottom: 3 }]} />
+                  <View style={[styles.previewLine, { width: '60%', height: 2, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 1 }]} />
+                </View>
+                {tpl.id === 'creative' && (
+                  <View style={styles.previewGradientOverlay} />
+                )}
+                <View style={styles.thumbnailBadge}>
+                  <Text style={styles.thumbnailBadgeText}>{tpl.id.toUpperCase()}</Text>
+                </View>
+              </View>
+
+              {/* Content info */}
+              <View style={styles.cardBody}>
+                <View style={styles.cardHeaderRow}>
+                  <Text style={[styles.cardName, { color: colors.textPrimary }]}>{tpl.name}</Text>
+                  <View style={[styles.categoryTag, { backgroundColor: isDark ? '#0f172a' : '#f1f5f9' }]}>
+                    <Text style={[styles.categoryTagText, { color: colors.textMuted }]}>{tpl.category}</Text>
+                  </View>
+                </View>
+                <Text style={[styles.cardDesc, { color: colors.textSecondary }]}>{tpl.description}</Text>
+                
+                {/* Features badges */}
+                <View style={styles.featuresRow}>
+                  {tpl.features.map((feat, idx) => (
+                    <View key={idx} style={[styles.featureBadge, { backgroundColor: isDark ? '#0f172a' : '#f1f5f9' }]}>
+                      <Check size={10} color={colors.accent} style={{ marginRight: 3 }} />
+                      <Text style={[styles.featureText, { color: colors.textMuted }]}>{feat}</Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+
+              <View style={[styles.arrowContainer, { backgroundColor: isDark ? 'rgba(0,0,0,0.2)' : 'rgba(0,0,0,0.03)' }]}>
+                <ChevronRight size={20} color={colors.textMuted} />
+              </View>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
+  // Custom Header (matching editor)
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    height: 90,
+    paddingTop: 40,
+    paddingHorizontal: 16,
+    borderBottomWidth: 1,
+  },
+  headerBack: {
+    padding: 8,
+  },
+  headerTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    flex: 1,
+    textAlign: 'left',
+    marginHorizontal: 12,
+  },
+  themeBadgeSmall: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   container: {
     flexGrow: 1,
-    backgroundColor: '#0f172a',
     padding: 24,
+    paddingBottom: 40,
   },
+  headerRow: {
+    marginBottom: 20,
+  },
+  headerTextWrap: {},
   title: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#f8fafc',
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 14,
-    color: '#94a3b8',
     lineHeight: 20,
-    marginBottom: 28,
+  },
+  categoriesRow: {
+    marginBottom: 24,
+    flexGrow: 0,
+  },
+  categoryChip: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+    marginRight: 8,
+  },
+  categoryChipText: {
+    fontSize: 13,
+    fontWeight: '600',
   },
   grid: {
     gap: 16,
   },
   card: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(30, 41, 59, 0.6)',
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.05)',
     overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
   },
   thumbnail: {
-    width: 90,
+    width: 100,
     justifyContent: 'center',
     alignItems: 'center',
     position: 'relative',
+    padding: 10,
+  },
+  previewContent: {
+    alignItems: 'center',
+    padding: 6,
+  },
+  previewLine: {},
+  previewGradientOverlay: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 20,
+    backgroundColor: 'rgba(0,0,0,0.3)',
   },
   thumbnailBadge: {
     position: 'absolute',
-    bottom: 8,
-    left: 8,
-    backgroundColor: 'rgba(0,0,0,0.4)',
+    bottom: 6,
+    left: 6,
+    backgroundColor: 'rgba(0,0,0,0.5)',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
   },
   thumbnailBadgeText: {
     color: '#ffffff',
-    fontSize: 9,
+    fontSize: 8,
     fontWeight: '700',
   },
   cardBody: {
     flex: 1,
-    padding: 16,
+    padding: 14,
     justifyContent: 'center',
   },
+  cardHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
   cardName: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '700',
-    color: '#f8fafc',
-    marginBottom: 6,
+    flex: 1,
+  },
+  categoryTag: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
+    marginLeft: 6,
+  },
+  categoryTagText: {
+    fontSize: 9,
+    fontWeight: '600',
   },
   cardDesc: {
-    fontSize: 12,
-    color: '#94a3b8',
-    lineHeight: 16,
-    marginBottom: 10,
+    fontSize: 11,
+    lineHeight: 15,
+    marginBottom: 8,
   },
   featuresRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 6,
+    gap: 4,
   },
   featureBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1e293b',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
     borderRadius: 6,
   },
   featureText: {
-    color: '#cbd5e1',
-    fontSize: 10,
+    fontSize: 9,
     fontWeight: '500',
   },
   arrowContainer: {
-    width: 40,
+    width: 36,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.1)',
   },
 });

@@ -312,7 +312,7 @@ export default function HomeScreen() {
                   <FileText size={24} color={theme.primary} />
                 </View>
                 <View style={s.actionInfo}>
-                  <Text style={s.actionTitle} numberOfLines={1}>{r.title}</Text>
+                  <Text style={s.actionTitle} numberOfLines={1}>{r.basicInfo.name || r.title}</Text>
                   <Text style={s.actionDesc}>{progress}% complete • {r.templateId}</Text>
                 </View>
                 <Text style={s.chevron}>›</Text>

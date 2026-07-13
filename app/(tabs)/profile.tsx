@@ -7,6 +7,7 @@ import { User, Mail, Shield, LogOut, ChevronRight, Camera, Edit2, X, Check } fro
 import { useColorScheme } from '@/components/useColorScheme';
 import Colors from '@/constants/Colors';
 import { useAlert } from '@/src/hooks/useAlert';
+import KeyboardAvoidingWrapper from '@/components/KeyboardAvoidingWrapper';
 
 function useTheme() {
   const colorScheme = useColorScheme();
@@ -270,7 +271,7 @@ export default function ProfileScreen() {
   });
 
   return (
-    <ScrollView style={s.container} contentContainerStyle={s.scrollContent}>
+    <KeyboardAvoidingWrapper style={s.container} contentContainerStyle={s.scrollContent}>
       {/* Avatar & Info */}
       <View style={s.headerSection}>
         <View style={s.avatarWrap}>
@@ -373,6 +374,6 @@ export default function ProfileScreen() {
           </View>
         </TouchableOpacity>
       </View>
-    </ScrollView>
+    </KeyboardAvoidingWrapper>
   );
 }

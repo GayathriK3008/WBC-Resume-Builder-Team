@@ -6,6 +6,7 @@ export default function AuthLayout() {
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: '#0f172a' }, // Slate 900 background for premium dark aesthetic
+        keyboardHandlingEnabled: false,
       }}
     />
   );
