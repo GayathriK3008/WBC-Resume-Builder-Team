@@ -3,6 +3,23 @@ import { OAuth2Client } from 'google-auth-library';
 import User from '../models/User.js';
 import { generateOTP, sendOTPEmail, sendWelcomeEmail } from '../utils/emailService.js';
 
+const getAdminEmails = () => {
+  return (process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || '')
+    .split(',')
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean);
+};
+
+const normalizeRole = (requestedRole, email) => {
+  const allowedRole = requestedRole === 'recruiter' ? 'recruiter' : 'job_seeker';
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  const adminEmails = getAdminEmails();
+  if (normalizedEmail && adminEmails.includes(normalizedEmail)) {
+    return 'admin';
+  }
+  return allowedRole;
+};
+
 const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET || 'supersecretjwtkey123!', {
     expiresIn: '30d',
@@ -43,6 +60,7 @@ const sendOtp = async (req, res) => {
     // Generate OTP
     const otp = generateOTP();
     const otpExpiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+    const normalizedRole = normalizeRole(role, email);
 
     if (!user) {
       // Create new user with OTP
@@ -52,12 +70,15 @@ const sendOtp = async (req, res) => {
         otp,
         otpExpiry,
         isVerified: false,
-        role: role || 'job_seeker',
+        role: normalizedRole,
       });
     } else {
       // Update existing unverified user
       user.otp = otp;
       user.otpExpiry = otpExpiry;
+      if (role && normalizedRole !== user.role) {
+        user.role = normalizedRole;
+      }
       await user.save();
     }
 
@@ -160,7 +181,12 @@ const verifyOtp = async (req, res) => {
     user.otp = null;
     user.otpExpiry = null;
     if (name) user.name = name;
-    if (role) user.role = role;
+    if (role) {
+      user.role = normalizeRole(role, email);
+      if (user.role === 'recruiter') {
+        user.isRecruiterApproved = false;
+      }
+    }
 
     await user.save();
 
@@ -214,7 +240,12 @@ const register = async (req, res) => {
     user.otp = null;
     user.otpExpiry = null;
     if (name) user.name = name;
-    if (role) user.role = role;
+    if (role) {
+      user.role = normalizeRole(role, email);
+      if (user.role === 'recruiter') {
+        user.isRecruiterApproved = false;
+      }
+    }
 
     await user.save();
 

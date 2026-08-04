@@ -9,6 +9,11 @@ import authRoutes from './src/routes/auth.js';
 import resumeRoutes from './src/routes/resume.js';
 import aiRoutes from './src/routes/ai.js';
 import exportRoutes from './src/routes/export.js';
+import jobRoutes from './src/routes/jobs.js';
+import applicationRoutes from './src/routes/applications.js';
+import interviewRoutes from './src/routes/interviews.js';
+import adminRoutes from './src/routes/admin.js';
+import profileRoutes from './src/routes/profile.js';
 
 // Initialize app
 const app = express();
@@ -35,6 +40,11 @@ app.use('/api/auth', authRoutes);
 app.use('/api/resumes', resumeRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/export', exportRoutes);
+app.use('/api/jobs', jobRoutes);
+app.use('/api/applications', applicationRoutes);
+app.use('/api/interviews', interviewRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/profile', profileRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {
