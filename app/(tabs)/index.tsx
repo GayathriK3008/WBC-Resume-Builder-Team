@@ -3,7 +3,9 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-nati
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useAuthStore } from '../../src/store/useAuthStore';
 import { useResumeStore } from '../../src/store/useResumeStore';
-import { Plus, FileText, Award, TrendingUp, LogOut, User } from 'lucide-react-native';
+import { useJobStore } from '../../src/store/useJobStore';
+import { useRecruiterStore } from '../../src/store/useRecruiterStore';
+import { Plus, FileText, Award, TrendingUp, LogOut, User, Briefcase, Users, Eye, ArrowRight, CheckSquare } from 'lucide-react-native';
 import { useColorScheme } from '@/components/useColorScheme';
 import Colors from '@/constants/Colors';
 import { useAlert } from '@/src/hooks/useAlert';
@@ -19,30 +21,12 @@ export default function HomeScreen() {
   const { showAlert } = useAlert();
   const { user, logout } = useAuthStore();
   const { resumes, fetchMyResumes, loading } = useResumeStore();
+  const { featuredJobs, getFeaturedJobs } = useJobStore();
+  const { myJobs, getMyJobs } = useRecruiterStore();
 
-  useFocusEffect(
-    React.useCallback(() => {
-      fetchMyResumes();
-    }, [])
-  );
-
-  const totalResumes = resumes?.length || 0;
-  const completedResumes = resumes?.filter(r => {
-    let score = 0;
-    if (r.basicInfo?.name && r.basicInfo?.summary) score += 1;
-    if (r.education?.length > 0) score += 1;
-    if (r.experience?.length > 0) score += 1;
-    if (r.skills?.length > 0) score += 1;
-    if (r.projects?.length > 0) score += 1;
-    if (r.certifications?.length > 0) score += 1;
-    return score >= 4;
-  }).length || 0;
-
-  const stats = [
-    { icon: FileText, label: 'Total Resumes', value: totalResumes, color: theme.primary },
-    { icon: Award, label: 'Completed', value: completedResumes, color: theme.secondary },
-    { icon: TrendingUp, label: 'In Progress', value: totalResumes - completedResumes, color: theme.accent },
-  ];
+  const isJobSeeker = user?.role === 'job_seeker';
+  const isRecruiter = user?.role === 'recruiter';
+  const isAdmin = user?.role === 'admin';
 
   const s = StyleSheet.create({
     container: {
@@ -57,6 +41,121 @@ export default function HomeScreen() {
       paddingTop: 60,
       paddingBottom: 24,
       backgroundColor: theme.background,
+    },
+    headerTitle: {
+      fontSize: 26,
+      fontWeight: '800',
+      color: theme.textPrimary,
+      marginBottom: 4,
+    },
+    headerSubtitle: {
+      fontSize: 14,
+      color: theme.textSecondary,
+    },
+    section: {
+      paddingHorizontal: 24,
+      marginBottom: 24,
+    },
+    sectionHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 16,
+    },
+    sectionTitle: {
+      fontSize: 18,
+      fontWeight: '700',
+      color: theme.textPrimary,
+    },
+    seeAllButton: {
+      fontSize: 13,
+      color: theme.secondary,
+      fontWeight: '600',
+    },
+    jobCard: {
+      backgroundColor: theme.cardBg,
+      borderRadius: 12,
+      padding: 16,
+      marginBottom: 12,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    jobCardHeader: {
+      marginBottom: 8,
+    },
+    jobTitle: {
+      fontSize: 16,
+      fontWeight: '700',
+      color: theme.textPrimary,
+      marginBottom: 4,
+    },
+    companyName: {
+      fontSize: 13,
+      color: theme.textSecondary,
+    },
+    jobMeta: {
+      flexDirection: 'row',
+      gap: 16,
+    },
+    jobMetaItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+    },
+    jobMetaText: {
+      fontSize: 12,
+      color: theme.textMuted,
+    },
+    statsGrid: {
+      flexDirection: 'row',
+      paddingHorizontal: 24,
+      gap: 12,
+      marginBottom: 24,
+    },
+    statCard: {
+      flex: 1,
+      backgroundColor: theme.cardBg,
+      borderRadius: 16,
+      padding: 20,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      alignItems: 'center',
+    },
+    statValue: {
+      fontSize: 28,
+      fontWeight: '800',
+      color: theme.textPrimary,
+      marginTop: 8,
+    },
+    statLabel: {
+      fontSize: 12,
+      color: theme.textMuted,
+      fontWeight: '600',
+      marginTop: 4,
+    },
+    actionCard: {
+      backgroundColor: theme.cardBg,
+      borderRadius: 12,
+      padding: 16,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 12,
+    },
+    actionCardContent: {
+      flex: 1,
+      marginLeft: 12,
+    },
+    actionCardTitle: {
+      fontSize: 15,
+      fontWeight: '700',
+      color: theme.textPrimary,
+      marginBottom: 2,
+    },
+    actionCardSubtitle: {
+      fontSize: 12,
+      color: theme.textMuted,
     },
     greetingRow: {
       flexDirection: 'row',
@@ -87,15 +186,6 @@ export default function HomeScreen() {
       gap: 12,
       marginBottom: 28,
     },
-    statCard: {
-      flex: 1,
-      backgroundColor: theme.cardBg,
-      borderRadius: 16,
-      padding: 16,
-      borderWidth: 1,
-      borderColor: theme.cardBorder,
-      alignItems: 'center',
-    },
     statIconWrap: {
       width: 40,
       height: 40,
@@ -104,37 +194,9 @@ export default function HomeScreen() {
       justifyContent: 'center',
       marginBottom: 10,
     },
-    statValue: {
-      fontSize: 22,
-      fontWeight: '800',
-      color: theme.textPrimary,
-    },
-    statLabel: {
-      fontSize: 11,
-      color: theme.textMuted,
-      fontWeight: '600',
-      marginTop: 2,
-      textAlign: 'center',
-    },
     quickActions: {
       paddingHorizontal: 24,
       marginBottom: 24,
-    },
-    sectionTitle: {
-      fontSize: 18,
-      fontWeight: '700',
-      color: theme.textPrimary,
-      marginBottom: 14,
-    },
-    actionCard: {
-      backgroundColor: theme.cardBg,
-      borderRadius: 16,
-      padding: 20,
-      borderWidth: 1,
-      borderColor: theme.cardBorder,
-      flexDirection: 'row',
-      alignItems: 'center',
-      marginBottom: 12,
     },
     actionIconWrap: {
       width: 48,
@@ -201,6 +263,180 @@ export default function HomeScreen() {
       fontWeight: '700',
     },
   });
+
+  useFocusEffect(
+    React.useCallback(() => {
+      if (isJobSeeker) {
+        getFeaturedJobs();
+      } else if (isRecruiter) {
+        getMyJobs();
+      } else {
+        fetchMyResumes();
+      }
+    }, [isJobSeeker, isRecruiter, isAdmin])
+  );
+
+  const handleLogout = () => {
+    showAlert('Sign Out', 'Are you sure you want to sign out?', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Sign Out', style: 'destructive', onPress: () => logout() },
+    ]);
+  };
+
+  // Job Seeker Content
+  if (isJobSeeker) {
+    return (
+      <ScrollView style={s.container} contentContainerStyle={s.scrollContent}>
+        <View style={s.header}>
+          <Text style={s.headerTitle}>Welcome back, {user?.name?.split(' ')[0]}!</Text>
+          <Text style={s.headerSubtitle}>Find your dream job today</Text>
+        </View>
+
+        <View style={s.section}>
+          <View style={s.sectionHeader}>
+            <Text style={s.sectionTitle}>Featured Jobs</Text>
+            <TouchableOpacity onPress={() => router.push('/(tabs)/jobs')}>
+              <Text style={s.seeAllButton}>See All</Text>
+            </TouchableOpacity>
+          </View>
+
+          {featuredJobs?.slice(0, 3).map((job: any) => (
+            <TouchableOpacity key={job._id} style={s.jobCard} onPress={() => router.push(`/jobs/${job._id}`)}>
+              <View style={s.jobCardHeader}>
+                <Text style={s.jobTitle} numberOfLines={1}>{job.title}</Text>
+                <Text style={s.companyName}>{job.companyName}</Text>
+              </View>
+              <View style={s.jobMeta}>
+                <View style={s.jobMetaItem}>
+                  <Briefcase size={14} color={theme.textSecondary} />
+                  <Text style={s.jobMetaText}>{job.jobType}</Text>
+                </View>
+                <View style={s.jobMetaItem}>
+                  <Eye size={14} color={theme.textSecondary} />
+                  <Text style={s.jobMetaText}>{job.views} views</Text>
+                </View>
+              </View>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <View style={s.section}>
+          <Text style={s.sectionTitle}>Quick Actions</Text>
+          <TouchableOpacity style={s.actionCard} onPress={() => router.push('/(tabs)/jobs')}>
+            <Briefcase size={24} color={theme.secondary} />
+            <View style={s.actionCardContent}>
+              <Text style={s.actionCardTitle}>Browse Jobs</Text>
+              <Text style={s.actionCardSubtitle}>Find opportunities that match your skills</Text>
+            </View>
+            <ArrowRight size={20} color={theme.textSecondary} />
+          </TouchableOpacity>
+          <TouchableOpacity style={s.actionCard} onPress={() => router.push('/(tabs)/applications')}>
+            <CheckSquare size={24} color={theme.primary} />
+            <View style={s.actionCardContent}>
+              <Text style={s.actionCardTitle}>My Applications</Text>
+              <Text style={s.actionCardSubtitle}>Track your job applications</Text>
+            </View>
+            <ArrowRight size={20} color={theme.textSecondary} />
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    );
+  }
+
+  // Recruiter Content
+  if (isRecruiter) {
+    const activeJobs = myJobs?.filter((j: any) => j.status === 'active')?.length || 0;
+    const totalApplications = myJobs?.reduce((sum: number, job: any) => sum + (job.applicationsCount || 0), 0) || 0;
+
+    return (
+      <ScrollView style={s.container} contentContainerStyle={s.scrollContent}>
+        <View style={s.header}>
+          <Text style={s.headerTitle}>Recruiter Dashboard</Text>
+          <Text style={s.headerSubtitle}>Manage your job postings</Text>
+        </View>
+
+        <View style={s.statsGrid}>
+          <View style={s.statCard}>
+            <Briefcase size={28} color={theme.primary} />
+            <Text style={s.statValue}>{activeJobs}</Text>
+            <Text style={s.statLabel}>Active Jobs</Text>
+          </View>
+          <View style={s.statCard}>
+            <Users size={28} color={theme.secondary} />
+            <Text style={s.statValue}>{totalApplications}</Text>
+            <Text style={s.statLabel}>Applications</Text>
+          </View>
+        </View>
+
+        <View style={s.section}>
+          <View style={s.sectionHeader}>
+            <Text style={s.sectionTitle}>Recent Jobs</Text>
+            <TouchableOpacity onPress={() => router.push('/(tabs)/recruiter-jobs')}>
+              <Text style={s.seeAllButton}>See All</Text>
+            </TouchableOpacity>
+          </View>
+
+          {myJobs?.slice(0, 3).map((job: any) => (
+            <TouchableOpacity key={job._id} style={s.jobCard} onPress={() => router.push('/(tabs)/recruiter-jobs')}>
+              <View style={s.jobCardHeader}>
+                <Text style={s.jobTitle} numberOfLines={1}>{job.title}</Text>
+                <Text style={s.companyName}>{job.companyName}</Text>
+              </View>
+              <View style={s.jobMeta}>
+                <View style={s.jobMetaItem}>
+                  <Eye size={14} color={theme.textSecondary} />
+                  <Text style={s.jobMetaText}>{job.views} views</Text>
+                </View>
+                <View style={s.jobMetaItem}>
+                  <Briefcase size={14} color={theme.textSecondary} />
+                  <Text style={s.jobMetaText}>{job.applicationsCount} applications</Text>
+                </View>
+              </View>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <View style={s.section}>
+          <Text style={s.sectionTitle}>Quick Actions</Text>
+          <TouchableOpacity style={s.actionCard} onPress={() => router.push('/jobs/create')}>
+            <Plus size={24} color={theme.secondary} />
+            <View style={s.actionCardContent}>
+              <Text style={s.actionCardTitle}>Post New Job</Text>
+              <Text style={s.actionCardSubtitle}>Create a new job posting</Text>
+            </View>
+            <ArrowRight size={20} color={theme.textSecondary} />
+          </TouchableOpacity>
+          <TouchableOpacity style={s.actionCard} onPress={() => router.push('/(tabs)/recruiter-applications')}>
+            <Users size={24} color={theme.primary} />
+            <View style={s.actionCardContent}>
+              <Text style={s.actionCardTitle}>View Candidates</Text>
+              <Text style={s.actionCardSubtitle}>Review all applications</Text>
+            </View>
+            <ArrowRight size={20} color={theme.textSecondary} />
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    );
+  }
+
+  // Admin Content - Show Resume Stats (existing content)
+  const totalResumes = resumes?.length || 0;
+  const completedResumes = resumes?.filter(r => {
+    let score = 0;
+    if (r.basicInfo?.name && r.basicInfo?.summary) score += 1;
+    if (r.education?.length > 0) score += 1;
+    if (r.experience?.length > 0) score += 1;
+    if (r.skills?.length > 0) score += 1;
+    if (r.projects?.length > 0) score += 1;
+    if (r.certifications?.length > 0) score += 1;
+    return score >= 4;
+  }).length || 0;
+
+  const stats = [
+    { icon: FileText, label: 'Total Resumes', value: totalResumes, color: theme.primary },
+    { icon: Award, label: 'Completed', value: completedResumes, color: theme.secondary },
+    { icon: TrendingUp, label: 'In Progress', value: totalResumes - completedResumes, color: theme.accent },
+  ];
 
   return (
     <ScrollView style={s.container} contentContainerStyle={s.scrollContent}>

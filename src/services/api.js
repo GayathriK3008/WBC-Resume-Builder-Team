@@ -6,7 +6,7 @@ import { Platform } from 'react-native';
 // iOS simulator/web can use localhost directly.
 const getBaseUrl = () => {
   if (Platform.OS === 'android') {
-    return 'http://192.168.1.5:5000';
+    return 'http://192.168.1.7:5000';
     // return 'http://10.0.2.2:5000';
   }
   return 'http://localhost:5000';

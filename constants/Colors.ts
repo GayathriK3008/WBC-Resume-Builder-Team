@@ -16,6 +16,7 @@ export default {
     warning: '#ff9800',
     warningBg: 'rgba(255, 152, 0, 0.1)',
     textOnPrimary: '#000000',
+    success: '#10b981',
     // Dashboard specific
     cardBg: '#ffffff',
     cardBorder: '#e5e7eb',
@@ -45,6 +46,7 @@ export default {
     warning: '#ff9800',
     warningBg: 'rgba(255, 152, 0, 0.1)',
     textOnPrimary: '#000000',
+    success: '#10b981',
     // Dashboard specific
     cardBg: '#1e293b',
     cardBorder: 'rgba(255, 255, 255, 0.05)',

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Image, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Image, ActivityIndicator, Keyboard } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useAuthStore } from '../../src/store/useAuthStore';
@@ -86,7 +86,7 @@ export default function ProfileScreen() {
   };
 
   const avatarUri = user?.avatar 
-    ? (user.avatar.startsWith('http') ? user.avatar : `http://192.168.1.101:5000${user.avatar}`)
+    ? (user.avatar.startsWith('http') ? user.avatar : `http://192.168.1.7:5000${user.avatar}`)
     : null;
 
   const s = StyleSheet.create({

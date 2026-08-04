@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator, Platform, StyleSheet } from 'react-native';
-import { Link, useRouter } from 'expo-router';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator, Platform, StyleSheet, Keyboard } from 'react-native';
+import { Link, useRouter, Redirect } from 'expo-router';
 import { useForm, Controller } from 'react-hook-form';
 import * as Google from 'expo-auth-session/providers/google';
 import * as WebBrowser from 'expo-web-browser';
@@ -34,6 +34,12 @@ export default function LoginScreen() {
   const [timeLeft, setTimeLeft] = useState(0);
   const { isDark, colors } = useTheme();
   const s = isDark ? darkStyles : lightStyles;
+
+  // Redirect to tabs if already logged in
+  const token = useAuthStore((state) => state.token);
+  if (token) {
+    return <Redirect href="/(tabs)" />;
+  }
 
   const googleWebClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
   const googleIosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
@@ -209,6 +215,8 @@ export default function LoginScreen() {
                       value={value}
                       keyboardType="email-address"
                       autoCapitalize="none"
+                      onSubmitEditing={Keyboard.dismiss}
+                      returnKeyType="next"
                     />
                   )}
                   name="email"
@@ -246,6 +254,8 @@ export default function LoginScreen() {
                   onChangeText={(text) => setOtpCode(text.replace(/[^0-9]/g, '').slice(0, 6))}
                   keyboardType="number-pad"
                   maxLength={6}
+                  onSubmitEditing={Keyboard.dismiss}
+                  returnKeyType="done"
                 />
               </View>
 

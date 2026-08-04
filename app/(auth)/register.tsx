@@ -8,8 +8,9 @@ import {
   ActivityIndicator,
   Platform,
   StyleSheet,
+  Keyboard,
 } from "react-native";
-import { Link, useRouter } from "expo-router";
+import { Link, useRouter, Redirect } from "expo-router";
 import { useForm, Controller } from "react-hook-form";
 import * as Google from "expo-auth-session/providers/google";
 import * as WebBrowser from "expo-web-browser";
@@ -45,6 +46,13 @@ function useTheme() {
 export default function RegisterScreen() {
   const router = useRouter();
   const { showAlert } = useAlert();
+  
+  // Redirect to tabs if already logged in
+  const token = useAuthStore((state) => state.token);
+  if (token) {
+    return <Redirect href="/(tabs)" />;
+  }
+
   const {
     sendOtp,
     verifyOtp,
@@ -314,6 +322,8 @@ export default function RegisterScreen() {
                       onBlur={onBlur}
                       onChangeText={onChange}
                       value={value}
+                      onSubmitEditing={Keyboard.dismiss}
+                      returnKeyType="next"
                     />
                   )}
                   name="name"
@@ -345,6 +355,8 @@ export default function RegisterScreen() {
                       value={value}
                       keyboardType="email-address"
                       autoCapitalize="none"
+                      onSubmitEditing={Keyboard.dismiss}
+                      returnKeyType="done"
                     />
                   )}
                   name="email"
@@ -387,6 +399,8 @@ export default function RegisterScreen() {
                   }
                   keyboardType="number-pad"
                   maxLength={6}
+                  onSubmitEditing={Keyboard.dismiss}
+                  returnKeyType="done"
                 />
               </View>
 

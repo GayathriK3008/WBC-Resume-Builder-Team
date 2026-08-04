@@ -1,6 +1,6 @@
 import React from "react";
 import { View, Text, TouchableOpacity, ScrollView, Image, StyleSheet } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, Redirect } from "expo-router";
 import { useAuthStore } from "../src/store/useAuthStore";
 import { ArrowRight } from "lucide-react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -19,11 +19,9 @@ export default function LandingScreen() {
   const { isDark, colors } = useTheme();
   const s = isDark ? darkStyles : lightStyles;
 
-  React.useEffect(() => {
-    if (token) {
-      router.replace("/(tabs)/resume");
-    }
-  }, [token]);
+  if (token) {
+    return <Redirect href="/(tabs)" />;
+  }
 
   return (
     <ScrollView contentContainerStyle={s.container}>

@@ -1,84 +1,150 @@
 import React, { useEffect } from 'react';
-import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { useRouter, useSegments } from 'expo-router';
 import { useAuthStore } from '../src/store/useAuthStore';
+import { ActivityIndicator, View, Text } from 'react-native';
+import { useColorScheme } from './useColorScheme';
+import Colors from '../constants/Colors';
 
-// Routes that are publicly accessible without authentication
-const PUBLIC_ROUTES = ['index', '(auth)'];
-
-/**
- * Checks if a given segment matches a public route.
- * Public routes: index (landing/intro page), (auth)/login, (auth)/register
- */
-function isPublicRoute(segments: string[]): boolean {
-  if (segments.length === 0) return true; // root index is public
-  const firstSegment = segments[0];
-
-  // The landing page (index) is public
-  if (firstSegment === 'index' || firstSegment === '+not-found') return true;
-
-  // Auth group (login, register) is public
-  if (firstSegment === '(auth)') return true;
-
-  return false;
+interface ProtectedRouteProps {
+  children: React.ReactNode;
+  allowedRoles?: string[];
+  requireAuth?: boolean;
+  requireVerified?: boolean;
+  requireRecruiterApproved?: boolean;
+  fallbackRoute?: string;
 }
 
-/**
- * ProtectedRoute wraps the main navigation and enforces auth guards:
- * - Unauthenticated users are redirected to login for protected routes
- * - Authenticated users are redirected away from auth screens to (tabs)
- * - Shows a loading indicator while auth state initializes
- */
-export default function ProtectedRoute({ children }: { children: React.ReactNode }) {
+function useTheme() {
+  const colorScheme = useColorScheme();
+  return Colors[colorScheme];
+}
+
+export function ProtectedRoute({
+  children,
+  allowedRoles = [],
+  requireAuth = true,
+  requireVerified = false,
+  requireRecruiterApproved = false,
+  fallbackRoute = '/(auth)/login',
+}: ProtectedRouteProps) {
+  const { user, isInitialized, loading } = useAuthStore();
   const router = useRouter();
   const segments = useSegments();
-  const token = useAuthStore((state) => state.token);
-  const isInitialized = useAuthStore((state) => state.isInitialized);
+  const theme = useTheme();
 
   useEffect(() => {
-    if (!isInitialized) return;
+    if (!isInitialized || loading) return;
 
-    const inPublicRoute = isPublicRoute(segments);
+    const inAuthGroup = segments[0] === '(auth)';
 
-    // If user is NOT logged in and trying to access a protected route → redirect to login
-    if (!token && !inPublicRoute) {
-      console.warn('[AUTH GUARD] Unauthenticated user on protected route, redirecting to login');
-      router.replace('/(auth)/login');
+    // Check if authentication is required
+    if (requireAuth && !user) {
+      router.replace(fallbackRoute);
+      return;
     }
 
-    // If user IS logged in and on an auth screen → redirect to tabs
-    if (token && segments[0] === '(auth)') {
-      console.warn('[AUTH GUARD] Authenticated user on auth screen, redirecting to tabs');
-      router.replace('/(tabs)');
+    // Check if user is verified (if required)
+    if (requireVerified && user && !user.isVerified) {
+      router.replace('/(auth)/verify-email');
+      return;
     }
-  }, [token, segments, isInitialized]);
 
-  // Show loading indicator while auth state is being restored from storage
-  if (!isInitialized) {
+    // Check if recruiter approval is required
+    if (requireRecruiterApproved && user?.role === 'recruiter' && !user.isRecruiterApproved) {
+      router.replace('/recruiter-pending');
+      return;
+    }
+
+    // Check role-based access
+    if (allowedRoles.length > 0 && user && !allowedRoles.includes(user.role)) {
+      // Redirect to appropriate dashboard based on role
+      switch (user.role) {
+        case 'admin':
+          router.replace('/(tabs)/admin-dashboard');
+          break;
+        case 'recruiter':
+          router.replace('/(tabs)/recruiter-jobs');
+          break;
+        case 'job_seeker':
+          router.replace('/(tabs)/jobs');
+          break;
+        default:
+          router.replace('/(tabs)/index');
+      }
+      return;
+    }
+
+    // If user is authenticated and trying to access auth routes, redirect to appropriate dashboard
+    if (user && inAuthGroup) {
+      switch (user.role) {
+        case 'admin':
+          router.replace('/(tabs)/admin-dashboard');
+          break;
+        case 'recruiter':
+          router.replace('/(tabs)/recruiter-jobs');
+          break;
+        case 'job_seeker':
+          router.replace('/(tabs)/jobs');
+          break;
+        default:
+          router.replace('/(tabs)/index');
+      }
+    }
+  }, [user, isInitialized, loading, segments, allowedRoles, requireAuth, requireVerified, requireRecruiterApproved, fallbackRoute, router]);
+
+  if (!isInitialized || loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#ff4da6" />
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: theme.background }}>
+        <ActivityIndicator size="large" color={theme.secondary} />
+        <Text style={{ marginTop: 16, color: theme.textSecondary }}>Loading...</Text>
       </View>
     );
   }
 
-  // If user is not authenticated and on a protected route, show loading while redirect happens
-  if (!token && !isPublicRoute(segments)) {
-    return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#ff4da6" />
-      </View>
-    );
+  if (requireAuth && !user) {
+    return null; // Will redirect in useEffect
+  }
+
+  if (allowedRoles.length > 0 && user && !allowedRoles.includes(user.role)) {
+    return null; // Will redirect in useEffect
   }
 
   return <>{children}</>;
 }
 
-const styles = StyleSheet.create({
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#0f172a',
-  },
-});
+// Role-specific protected components
+export function AdminRoute({ children }: { children: React.ReactNode }) {
+  return (
+    <ProtectedRoute allowedRoles={['admin']} fallbackRoute="/(tabs)/index">
+      {children}
+    </ProtectedRoute>
+  );
+}
+
+export function RecruiterRoute({ children }: { children: React.ReactNode }) {
+  return (
+    <ProtectedRoute 
+      allowedRoles={['recruiter', 'admin']} 
+      requireRecruiterApproved={true}
+      fallbackRoute="/recruiter-pending"
+    >
+      {children}
+    </ProtectedRoute>
+  );
+}
+
+export function JobSeekerRoute({ children }: { children: React.ReactNode }) {
+  return (
+    <ProtectedRoute allowedRoles={['job_seeker']} fallbackRoute="/(tabs)/index">
+      {children}
+    </ProtectedRoute>
+  );
+}
+
+export function AuthenticatedRoute({ children }: { children: React.ReactNode }) {
+  return (
+    <ProtectedRoute requireAuth={true} fallbackRoute="/(auth)/login">
+      {children}
+    </ProtectedRoute>
+  );
+}

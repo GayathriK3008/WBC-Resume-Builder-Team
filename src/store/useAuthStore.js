@@ -27,9 +27,17 @@ export const useAuthStore = create((set, get) => ({
       console.warn('[AUTH INIT] User loaded:', !!user);
       
       if (token) {
+        let parsedUser = null;
+        if (user) {
+          try {
+            parsedUser = JSON.parse(user);
+          } catch (parseErr) {
+            console.error('[AUTH INIT] Failed to parse user JSON:', parseErr);
+          }
+        }
         set({ 
           token, 
-          user: user ? JSON.parse(user) : null,
+          user: parsedUser,
           isInitialized: true 
         });
         console.warn('[AUTH INIT] Auth state restored successfully');
@@ -78,7 +86,7 @@ export const useAuthStore = create((set, get) => ({
     set({ loading: true, error: null });
     try {
       console.warn('[PROFILE] Updating profile...', data);
-      const response = await api.put('/api/auth/profile', data);
+      const response = await api.put('/api/profile', data);
       const { user } = response.data;
       
       // Update stored user data
@@ -93,6 +101,54 @@ export const useAuthStore = create((set, get) => ({
     } catch (err) {
       const errMsg = err.response?.data?.message || 'Failed to update profile';
       console.error('[PROFILE] Update failed:', errMsg);
+      set({ error: errMsg, loading: false });
+      return { success: false, error: errMsg };
+    }
+  },
+
+  // ─── Job Seeker Profile Update ─────────────────────────────────────────────
+  updateJobSeekerProfile: async (data) => {
+    set({ loading: true, error: null });
+    try {
+      console.warn('[JOB SEEKER PROFILE] Updating profile...', data);
+      const response = await api.put('/api/profile/job-seeker', data);
+      const { user } = response.data;
+      
+      const currentUser = get().user;
+      const updatedUser = { ...currentUser, ...user };
+      
+      await setItem(STORAGE_KEYS.USER, JSON.stringify(updatedUser));
+      set({ user: updatedUser, loading: false });
+      
+      console.warn('[JOB SEEKER PROFILE] Profile updated successfully');
+      return { success: true, user: updatedUser };
+    } catch (err) {
+      const errMsg = err.response?.data?.message || 'Failed to update job seeker profile';
+      console.error('[JOB SEEKER PROFILE] Update failed:', errMsg);
+      set({ error: errMsg, loading: false });
+      return { success: false, error: errMsg };
+    }
+  },
+
+  // ─── Recruiter Profile Update ─────────────────────────────────────────────
+  updateRecruiterProfile: async (data) => {
+    set({ loading: true, error: null });
+    try {
+      console.warn('[RECRUITER PROFILE] Updating profile...', data);
+      const response = await api.put('/api/profile/recruiter', data);
+      const { user } = response.data;
+      
+      const currentUser = get().user;
+      const updatedUser = { ...currentUser, ...user };
+      
+      await setItem(STORAGE_KEYS.USER, JSON.stringify(updatedUser));
+      set({ user: updatedUser, loading: false });
+      
+      console.warn('[RECRUITER PROFILE] Profile updated successfully');
+      return { success: true, user: updatedUser };
+    } catch (err) {
+      const errMsg = err.response?.data?.message || 'Failed to update recruiter profile';
+      console.error('[RECRUITER PROFILE] Update failed:', errMsg);
       set({ error: errMsg, loading: false });
       return { success: false, error: errMsg };
     }
@@ -115,7 +171,7 @@ export const useAuthStore = create((set, get) => ({
         type: mimeType,
       });
 
-      const response = await api.post('/api/auth/profile/avatar', formData, {
+      const response = await api.post('/api/profile/avatar', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       
@@ -141,7 +197,7 @@ export const useAuthStore = create((set, get) => ({
     set({ loading: true, error: null });
     try {
       console.warn('[AVATAR] Deleting avatar...');
-      const response = await api.delete('/api/auth/profile/avatar');
+      const response = await api.delete('/api/profile/avatar');
       const { user } = response.data;
       
       const currentUser = get().user;
