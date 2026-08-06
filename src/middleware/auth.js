@@ -45,4 +45,20 @@ const checkRole = (...roles) => {
   };
 };
 
-export { verifyToken, checkRole };
+const checkRecruiterApproval = (req, res, next) => {
+  if (!req.user) {
+    return res.status(401).json({ success: false, message: 'Not authorized' });
+  }
+  if (req.user.role === 'admin') {
+    return next();
+  }
+  if (req.user.role === 'recruiter' && !req.user.isRecruiterApproved) {
+    return res.status(403).json({
+      success: false,
+      message: 'Recruiter account not yet approved. Please wait for admin approval.',
+    });
+  }
+  next();
+};
+
+export { verifyToken, checkRole, checkRecruiterApproval };

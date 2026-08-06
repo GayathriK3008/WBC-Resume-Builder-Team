@@ -143,6 +143,65 @@ const rejectRecruiter = async (req, res) => {
   }
 };
 
+// @desc    Get all pending recruiters
+// @route   GET /api/admin/recruiters/pending
+// @access  Private (Admin only)
+const getPendingRecruiters = async (req, res) => {
+  try {
+    const recruiters = await User.find({ role: 'recruiter', isRecruiterApproved: false })
+      .select('-password -otp -otpExpiry')
+      .sort({ createdAt: -1 });
+
+    return res.json({
+      success: true,
+      count: recruiters.length,
+      recruiters,
+    });
+  } catch (error) {
+    console.error(`Get Pending Recruiters Error: ${error.message}`);
+    return res.status(500).json({ success: false, message: 'Server error retrieving pending recruiters' });
+  }
+};
+
+// @desc    Get all recruiters (approved + pending)
+// @route   GET /api/admin/recruiters
+// @access  Private (Admin only)
+const getAllRecruiters = async (req, res) => {
+  try {
+    const { status, page = 1, limit = 20, search } = req.query;
+    
+    const query = { role: 'recruiter' };
+    if (status === 'approved') query.isRecruiterApproved = true;
+    if (status === 'pending') query.isRecruiterApproved = false;
+    if (search) {
+      query.$or = [
+        { name: new RegExp(search, 'i') },
+        { email: new RegExp(search, 'i') },
+      ];
+    }
+
+    const recruiters = await User.find(query)
+      .select('-password -otp -otpExpiry')
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(parseInt(limit));
+
+    const total = await User.countDocuments(query);
+
+    return res.json({
+      success: true,
+      count: recruiters.length,
+      total,
+      page: parseInt(page),
+      pages: Math.ceil(total / limit),
+      recruiters,
+    });
+  } catch (error) {
+    console.error(`Get All Recruiters Error: ${error.message}`);
+    return res.status(500).json({ success: false, message: 'Server error retrieving recruiters' });
+  }
+};
+
 // @desc    Delete user
 // @route   DELETE /api/admin/users/:id
 // @access  Private (Admin only)
@@ -258,6 +317,8 @@ const getAllApplications = async (req, res) => {
 export {
   getPlatformStats,
   getAllUsers,
+  getPendingRecruiters,
+  getAllRecruiters,
   approveRecruiter,
   rejectRecruiter,
   deleteUser,

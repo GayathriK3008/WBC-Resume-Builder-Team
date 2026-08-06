@@ -1,5 +1,5 @@
 import express from 'express';
-import { verifyToken, checkRole } from '../middleware/auth.js';
+import { verifyToken, checkRole, checkRecruiterApproval } from '../middleware/auth.js';
 import {
   createJob,
   getJobs,
@@ -19,10 +19,10 @@ router.get('/featured', getFeaturedJobs);
 router.get('/:id', getJobById);
 router.get('/:id/similar', getSimilarJobs);
 
-// Protected routes
-router.post('/', verifyToken, checkRole('recruiter', 'admin'), createJob);
+// Protected routes - require recruiter approval
+router.post('/', verifyToken, checkRole('recruiter', 'admin'), checkRecruiterApproval, createJob);
 router.get('/my-jobs', verifyToken, checkRole('recruiter', 'admin'), getMyJobs);
-router.put('/:id', verifyToken, checkRole('recruiter', 'admin'), updateJob);
-router.delete('/:id', verifyToken, checkRole('recruiter', 'admin'), deleteJob);
+router.put('/:id', verifyToken, checkRole('recruiter', 'admin'), checkRecruiterApproval, updateJob);
+router.delete('/:id', verifyToken, checkRole('recruiter', 'admin'), checkRecruiterApproval, deleteJob);
 
 export default router;

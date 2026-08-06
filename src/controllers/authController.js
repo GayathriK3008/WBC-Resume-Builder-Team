@@ -203,6 +203,7 @@ const verifyOtp = async (req, res) => {
         name: user.name,
         email: user.email,
         role: user.role,
+        isRecruiterApproved: user.isRecruiterApproved,
       },
     });
   } catch (error) {
@@ -259,6 +260,7 @@ const register = async (req, res) => {
         name: user.name,
         email: user.email,
         role: user.role,
+        isRecruiterApproved: user.isRecruiterApproved,
       },
     });
   } catch (error) {
@@ -308,6 +310,7 @@ const login = async (req, res) => {
         name: user.name,
         email: user.email,
         role: user.role,
+        isRecruiterApproved: user.isRecruiterApproved,
       },
     });
   } catch (error) {
@@ -409,6 +412,7 @@ const googleLogin = async (req, res) => {
         email: user.email,
         role: user.role,
         avatar: user.avatar,
+        isRecruiterApproved: user.isRecruiterApproved,
       },
     });
   } catch (error) {
