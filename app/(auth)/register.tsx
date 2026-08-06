@@ -46,12 +46,7 @@ function useTheme() {
 export default function RegisterScreen() {
   const router = useRouter();
   const { showAlert } = useAlert();
-  
-  // Redirect to tabs if already logged in
   const token = useAuthStore((state) => state.token);
-  if (token) {
-    return <Redirect href="/(tabs)" />;
-  }
 
   const {
     sendOtp,
@@ -104,13 +99,60 @@ export default function RegisterScreen() {
     },
   });
 
-  // Timer for OTP expiry
   useEffect(() => {
     if (step === "otp" && timeLeft > 0) {
       const timer = setTimeout(() => setTimeLeft(timeLeft - 1), 1000);
       return () => clearTimeout(timer);
     }
   }, [timeLeft, step]);
+
+  useEffect(() => {
+    const finishGoogleSignUp = async () => {
+      if (googleResponse?.type !== "success") {
+        return;
+      }
+
+      const idToken = googleResponse.params?.id_token;
+      if (!idToken) {
+        setGoogleLoading(false);
+        showAlert("Google Sign Up Failed", "Google did not return an ID token.");
+        return;
+      }
+
+      const result = await googleLogin(idToken, selectedRole);
+      setGoogleLoading(false);
+
+      if (result.success) {
+        router.replace("/(tabs)");
+      } else {
+        showAlert("Google Sign Up Failed", result.error);
+      }
+    };
+
+    if (googleResponse?.type === "error") {
+      setGoogleLoading(false);
+      showAlert(
+        "Google Sign Up Failed",
+        googleResponse.error?.message ||
+        "Google authentication was not completed.",
+      );
+      return;
+    }
+
+    if (
+      googleResponse?.type === "dismiss" ||
+      googleResponse?.type === "cancel"
+    ) {
+      setGoogleLoading(false);
+      return;
+    }
+
+    finishGoogleSignUp();
+  }, [googleResponse, googleLogin, router, selectedRole]);
+
+  if (token) {
+    return <Redirect href="/(tabs)" />;
+  }
 
   const onSubmit = async (data: RegisterForm) => {
     console.warn('[REGISTER] onSubmit called with:', JSON.stringify(data));
@@ -179,50 +221,6 @@ export default function RegisterScreen() {
       showAlert("Success", "OTP resent to your email");
     }
   };
-
-  useEffect(() => {
-    const finishGoogleSignUp = async () => {
-      if (googleResponse?.type !== "success") {
-        return;
-      }
-
-      const idToken = googleResponse.params?.id_token;
-      if (!idToken) {
-        setGoogleLoading(false);
-        showAlert("Google Sign Up Failed", "Google did not return an ID token.");
-        return;
-      }
-
-      const result = await googleLogin(idToken, selectedRole);
-      setGoogleLoading(false);
-
-      if (result.success) {
-        router.replace("/(tabs)");
-      } else {
-        showAlert("Google Sign Up Failed", result.error);
-      }
-    };
-
-    if (googleResponse?.type === "error") {
-      setGoogleLoading(false);
-      showAlert(
-        "Google Sign Up Failed",
-        googleResponse.error?.message ||
-        "Google authentication was not completed.",
-      );
-      return;
-    }
-
-    if (
-      googleResponse?.type === "dismiss" ||
-      googleResponse?.type === "cancel"
-    ) {
-      setGoogleLoading(false);
-      return;
-    }
-
-    finishGoogleSignUp();
-  }, [googleResponse, googleLogin, router, selectedRole]);
 
   const handleGoogleSignUp = async () => {
     if (!hasGoogleClientId) {
@@ -484,13 +482,13 @@ export default function RegisterScreen() {
 // ─── Light Styles ──────────────────────────────────────────────────────────────
 const lightStyles = StyleSheet.create({
   container: {
-    flexGrow: 1,
+    // flex: 1,
     backgroundColor: "#f2f2f7",
     paddingHorizontal: 24,
-    paddingVertical: 24,
+    paddingTop: 120,
+    paddingBottom: 40,
   },
   cardContainer: {
-    marginTop: 64,
     overflow: "hidden",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 8 },
@@ -732,13 +730,13 @@ const lightStyles = StyleSheet.create({
 // ─── Dark Styles ───────────────────────────────────────────────────────────────
 const darkStyles = StyleSheet.create({
   container: {
-    flexGrow: 1,
+    flex: 1,
     backgroundColor: "#000000",
     paddingHorizontal: 24,
-    paddingVertical: 24,
+    paddingTop: 120,
+    paddingBottom: 40,
   },
   cardContainer: {
-    marginTop: 64,
     overflow: "hidden",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 8 },

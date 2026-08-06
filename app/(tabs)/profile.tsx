@@ -27,7 +27,10 @@ export default function ProfileScreen() {
   const handleLogout = () => {
     showAlert('Sign Out', 'Are you sure you want to sign out?', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign Out', style: 'destructive', onPress: () => logout() },
+      { text: 'Sign Out', style: 'destructive', onPress: () => {
+        logout();
+        router.replace('/(auth)/login');
+      }},
     ]);
   };
 
@@ -86,7 +89,7 @@ export default function ProfileScreen() {
   };
 
   const avatarUri = user?.avatar 
-    ? (user.avatar.startsWith('http') ? user.avatar : `http://192.168.1.7:5000${user.avatar}`)
+    ? (user.avatar.startsWith('http') ? user.avatar : `http://192.168.1.3:5000${user.avatar}`)
     : null;
 
   const s = StyleSheet.create({

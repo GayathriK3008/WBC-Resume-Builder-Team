@@ -5,8 +5,8 @@ export default function AuthLayout() {
     <Stack
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: '#0f172a' }, // Slate 900 background for premium dark aesthetic
-        keyboardHandlingEnabled: false,
+        contentStyle: { backgroundColor: '#f2f2f7' },
+        animation: 'none',
       }}
     />
   );

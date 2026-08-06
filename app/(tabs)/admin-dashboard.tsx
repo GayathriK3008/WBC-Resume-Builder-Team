@@ -4,7 +4,7 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { AdminRoute } from '../../components/ProtectedRoute';
 import { useAuthStore } from '../../src/store/useAuthStore';
 import { usePermissions } from '../../src/hooks/usePermissions';
-import { Users, Briefcase, FileText, TrendingUp, Shield, CheckCircle, XCircle, MoreVertical } from 'lucide-react-native';
+import { Users, Briefcase, FileText, TrendingUp, Shield, CheckCircle, XCircle, MoreVertical, Clock } from 'lucide-react-native';
 import { useColorScheme } from '@/components/useColorScheme';
 import Colors from '@/constants/Colors';
 import { useAlert } from '@/src/hooks/useAlert';
@@ -307,12 +307,16 @@ export default function AdminDashboardScreen() {
             <Users size={24} color={theme.primary} style={s.quickActionIcon} />
             <Text style={s.quickActionText}>Manage Users</Text>
           </TouchableOpacity>
+          <TouchableOpacity style={s.quickActionCard} onPress={() => router.push('/admin/recruiters')}>
+            <CheckCircle size={24} color={theme.secondary} style={s.quickActionIcon} />
+            <Text style={s.quickActionText}>Recruiters</Text>
+          </TouchableOpacity>
           <TouchableOpacity style={s.quickActionCard} onPress={() => router.push('/admin/jobs')}>
-            <Briefcase size={24} color={theme.secondary} style={s.quickActionIcon} />
+            <Briefcase size={24} color={theme.accent} style={s.quickActionIcon} />
             <Text style={s.quickActionText}>Manage Jobs</Text>
           </TouchableOpacity>
           <TouchableOpacity style={s.quickActionCard} onPress={() => router.push('/admin/applications')}>
-            <FileText size={24} color={theme.accent} style={s.quickActionIcon} />
+            <FileText size={24} color="#10b981" style={s.quickActionIcon} />
             <Text style={s.quickActionText}>Applications</Text>
           </TouchableOpacity>
         </View>
@@ -322,14 +326,15 @@ export default function AdminDashboardScreen() {
       {stats.pendingRecruiters > 0 && (
         <View style={s.section}>
           <View style={s.sectionHeader}>
-            <Text style={s.sectionTitle}>Pending Recruititer Approvals</Text>
+            <Text style={s.sectionTitle}>Pending Recruiter Approvals</Text>
             <View style={s.actionCount}>
               <Text style={s.actionCountText}>{stats.pendingRecruiters}</Text>
             </View>
           </View>
           <View style={s.actionCard}>
             <View style={s.actionHeader}>
-              <Text style={s.actionTitle}>Recruiters awaiting approval</Text>
+              <Clock size={20} color={theme.warning} />
+              <Text style={s.actionTitle}>{stats.pendingRecruiters} recruiters awaiting approval</Text>
             </View>
             <View style={s.actionButtons}>
               <TouchableOpacity style={[s.actionButton, s.approveButton]} onPress={() => router.push('/admin/recruiters')}>

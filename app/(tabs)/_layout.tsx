@@ -22,9 +22,9 @@ export default function TabLayout() {
   const theme = useTheme();
   const { user, isInitialized } = useAuthStore();
 
-  // Redirect to landing page if initialized but no user found
+  // Redirect to login if initialized but no user found
   if (isInitialized && !user) {
-    return <Redirect href="/" />;
+    return <Redirect href="/(auth)/login" />;
   }
 
   // Don't render tabs until user is loaded

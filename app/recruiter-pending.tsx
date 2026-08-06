@@ -1,11 +1,12 @@
-import React from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAuthStore } from '../src/store/useAuthStore';
-import { Clock, Mail, LogOut, User } from 'lucide-react-native';
+import { Clock, Mail, LogOut, User, RefreshCw, CheckCircle } from 'lucide-react-native';
 import { useColorScheme } from '@/components/useColorScheme';
 import Colors from '@/constants/Colors';
 import { useAlert } from '@/src/hooks/useAlert';
+import api from '../src/services/api';
 
 function useTheme() {
   const colorScheme = useColorScheme();
@@ -16,12 +17,45 @@ export default function RecruiterPendingScreen() {
   const router = useRouter();
   const theme = useTheme();
   const { showAlert } = useAlert();
-  const { user, logout } = useAuthStore();
+  const { user, logout, setAuthData } = useAuthStore();
+  const [checking, setChecking] = useState(false);
+
+  const checkApprovalStatus = useCallback(async () => {
+    if (!user?.id) return;
+    setChecking(true);
+    try {
+      const response = await api.get('/api/auth/me');
+      const updatedUser = response.data.user;
+      if (updatedUser.isRecruiterApproved) {
+        // Update stored user data
+        await setAuthData(
+          useAuthStore.getState().token,
+          { ...user, isRecruiterApproved: true }
+        );
+        showAlert('Approved!', 'Your recruiter account has been approved. You can now post jobs.', [
+          { text: 'Go to Dashboard', onPress: () => router.replace('/(tabs)/recruiter-jobs') },
+        ]);
+      }
+    } catch (error) {
+      console.error('Failed to check approval status:', error);
+    } finally {
+      setChecking(false);
+    }
+  }, [user, setAuthData, showAlert, router]);
+
+  // Poll every 10 seconds
+  useEffect(() => {
+    const interval = setInterval(checkApprovalStatus, 10000);
+    return () => clearInterval(interval);
+  }, [checkApprovalStatus]);
 
   const handleLogout = () => {
     showAlert('Sign Out', 'Are you sure you want to sign out?', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign Out', style: 'destructive', onPress: () => logout() },
+      { text: 'Sign Out', style: 'destructive', onPress: () => {
+        logout();
+        router.replace('/(auth)/login');
+      }},
     ]);
   };
 
@@ -152,6 +186,18 @@ export default function RecruiterPendingScreen() {
       fontWeight: '600',
       color: theme.error,
     },
+    checkButton: {
+      backgroundColor: theme.secondary,
+      borderRadius: 12,
+      padding: 16,
+      alignItems: 'center',
+      marginBottom: 12,
+    },
+    checkButtonText: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: '#fff',
+    },
     contactCard: {
       backgroundColor: theme.primary + '10',
       borderRadius: 16,
@@ -171,6 +217,24 @@ export default function RecruiterPendingScreen() {
       color: theme.textSecondary,
       lineHeight: 18,
     },
+    statusDot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: theme.warning,
+      marginRight: 8,
+      marginTop: 2,
+    },
+    statusRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 16,
+    },
+    statusText: {
+      fontSize: 14,
+      color: theme.warning,
+      fontWeight: '600',
+    },
   });
 
   return (
@@ -182,6 +246,10 @@ export default function RecruiterPendingScreen() {
         </View>
         <Text style={s.title}>Account Pending Approval</Text>
         <Text style={s.subtitle}>Your recruiter account is under review</Text>
+        <View style={s.statusRow}>
+          <View style={s.statusDot} />
+          <Text style={s.statusText}>Waiting for admin approval</Text>
+        </View>
       </View>
 
       {/* Content */}
@@ -243,6 +311,18 @@ export default function RecruiterPendingScreen() {
             </View>
           </View>
         </View>
+
+        {/* Check Status Button */}
+        <TouchableOpacity
+          style={s.checkButton}
+          onPress={checkApprovalStatus}
+          disabled={checking}
+        >
+          <RefreshCw size={18} color="#fff" style={{ marginRight: 8 }} />
+          <Text style={s.checkButtonText}>
+            {checking ? 'Checking...' : 'Check Approval Status'}
+          </Text>
+        </TouchableOpacity>
 
         {/* Contact Information */}
         <View style={s.contactCard}>

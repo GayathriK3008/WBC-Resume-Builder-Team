@@ -34,12 +34,7 @@ export default function LoginScreen() {
   const [timeLeft, setTimeLeft] = useState(0);
   const { isDark, colors } = useTheme();
   const s = isDark ? darkStyles : lightStyles;
-
-  // Redirect to tabs if already logged in
   const token = useAuthStore((state) => state.token);
-  if (token) {
-    return <Redirect href="/(tabs)" />;
-  }
 
   const googleWebClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
   const googleIosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
@@ -65,13 +60,56 @@ export default function LoginScreen() {
     }
   });
 
-  // Timer for OTP expiry
   useEffect(() => {
     if (step === 'otp' && timeLeft > 0) {
       const timer = setTimeout(() => setTimeLeft(timeLeft - 1), 1000);
       return () => clearTimeout(timer);
     }
   }, [timeLeft, step]);
+
+  useEffect(() => {
+    const finishGoogleLogin = async () => {
+      if (googleResponse?.type !== 'success') {
+        return;
+      }
+
+      const idToken = googleResponse.params?.id_token;
+      if (!idToken) {
+        setGoogleLoading(false);
+        showAlert('Google Login Failed', 'Google did not return an ID token.');
+        return;
+      }
+
+      const result = await googleLogin(idToken, 'job_seeker');
+      setGoogleLoading(false);
+
+      if (result.success) {
+        router.replace('/(tabs)');
+      } else {
+        showAlert('Google Login Failed', result.error);
+      }
+    };
+
+    if (googleResponse?.type === 'error') {
+      setGoogleLoading(false);
+      showAlert(
+        'Google Login Failed',
+        googleResponse.error?.message || 'Google authentication was not completed.'
+      );
+      return;
+    }
+
+    if (googleResponse?.type === 'dismiss' || googleResponse?.type === 'cancel') {
+      setGoogleLoading(false);
+      return;
+    }
+
+    finishGoogleLogin();
+  }, [googleResponse, googleLogin, router]);
+
+  if (token) {
+    return <Redirect href="/(tabs)" />;
+  }
 
   const onEmailSubmit = async (data: LoginForm) => {
     console.warn('[LOGIN] onEmailSubmit called with email:', data.email);
@@ -117,46 +155,6 @@ export default function LoginScreen() {
       showAlert('Success', 'OTP resent to your email');
     }
   };
-
-  useEffect(() => {
-    const finishGoogleLogin = async () => {
-      if (googleResponse?.type !== 'success') {
-        return;
-      }
-
-      const idToken = googleResponse.params?.id_token;
-      if (!idToken) {
-        setGoogleLoading(false);
-        showAlert('Google Login Failed', 'Google did not return an ID token.');
-        return;
-      }
-
-      const result = await googleLogin(idToken, 'job_seeker');
-      setGoogleLoading(false);
-
-      if (result.success) {
-        router.replace('/(tabs)');
-      } else {
-        showAlert('Google Login Failed', result.error);
-      }
-    };
-
-    if (googleResponse?.type === 'error') {
-      setGoogleLoading(false);
-      showAlert(
-        'Google Login Failed',
-        googleResponse.error?.message || 'Google authentication was not completed.'
-      );
-      return;
-    }
-
-    if (googleResponse?.type === 'dismiss' || googleResponse?.type === 'cancel') {
-      setGoogleLoading(false);
-      return;
-    }
-
-    finishGoogleLogin();
-  }, [googleResponse, googleLogin, router]);
 
   const handleGoogleSignIn = async () => {
     if (!hasGoogleClientId) {
@@ -337,13 +335,13 @@ export default function LoginScreen() {
 // ─── Light Styles ──────────────────────────────────────────────────────────────
 const lightStyles = StyleSheet.create({
   container: {
-    flexGrow: 1,
+    // flex: 1,
     backgroundColor: "#f2f2f7",
     paddingHorizontal: 24,
-    paddingVertical: 48,
+    paddingTop:180,
+    paddingBottom: 40,
   },
   cardContainer: {
-    marginTop: 64,
     backgroundColor: '#ffffff',
     borderRadius: 24,
     borderWidth: 1,
@@ -558,13 +556,13 @@ const lightStyles = StyleSheet.create({
 // ─── Dark Styles ───────────────────────────────────────────────────────────────
 const darkStyles = StyleSheet.create({
   container: {
-    flexGrow: 1,
+    flex: 1,
     backgroundColor: '#0f172a',
     paddingHorizontal: 24,
-    paddingVertical: 48,
+    paddingTop:180,
+    paddingBottom: 40,
   },
   cardContainer: {
-    marginTop: 64,
     backgroundColor: '#000000',
     borderRadius: 24,
     borderWidth: 1,

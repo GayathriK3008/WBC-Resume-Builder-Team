@@ -22,44 +22,68 @@ export default function KeyboardAvoidingWrapper({
   style,
   contentContainerStyle,
   scrollable = true,
-  keyboardVerticalOffset = Platform.OS === 'ios' ? 90 : 0,
+  keyboardVerticalOffset,
 }: KeyboardAvoidingWrapperProps) {
-  // For scrollable content, use ScrollView with proper keyboard handling
+  const isIOS = Platform.OS === 'ios';
+  const defaultOffset = isIOS ? 90 : 0;
+  const offset = keyboardVerticalOffset ?? defaultOffset;
+
+  const scrollView = (
+    <ScrollView
+      style={styles.scrollView}
+      contentContainerStyle={[
+        styles.scrollContent,
+        contentContainerStyle,
+      ]}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      showsVerticalScrollIndicator={false}
+      bounces={false}
+    >
+      {children}
+    </ScrollView>
+  );
+
   if (scrollable) {
+    if (isIOS) {
+      return (
+        <KeyboardAvoidingView
+          behavior="padding"
+          style={[styles.container, style]}
+          keyboardVerticalOffset={offset}
+        >
+          {scrollView}
+        </KeyboardAvoidingView>
+      );
+    }
+
+    return (
+      <View style={[styles.container, style]}>
+        {scrollView}
+      </View>
+    );
+  }
+
+  if (isIOS) {
     return (
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior="padding"
         style={[styles.container, style]}
-        keyboardVerticalOffset={keyboardVerticalOffset}
+        keyboardVerticalOffset={offset}
       >
-        <ScrollView
-          style={styles.scrollView}
-          contentContainerStyle={[
-            styles.scrollContent,
-            contentContainerStyle,
-          ]}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          showsVerticalScrollIndicator={false}
-          bounces={false}
-        >
+        <View style={[styles.contentContainer, contentContainerStyle]}>
           {children}
-        </ScrollView>
+        </View>
       </KeyboardAvoidingView>
     );
   }
 
-  // For non-scrollable content
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={[styles.container, style]}
-      keyboardVerticalOffset={keyboardVerticalOffset}
-    >
+    <View style={[styles.container, style]}>
       <View style={[styles.contentContainer, contentContainerStyle]}>
         {children}
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

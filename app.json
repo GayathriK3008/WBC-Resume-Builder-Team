@@ -19,7 +19,8 @@
       },
       "softwareKeyboardLayoutMode": "pan",
       "predictiveBackGestureEnabled": false,
-      "package": "com.krishnarajs2802.mobile"
+      "package": "com.krishnarajs2802.mobile",
+      "backgroundColor": "#f2f2f7"
     },
     "web": {
       "bundler": "metro",
@@ -36,7 +37,14 @@
           "backgroundColor": "#ffffff"
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-navigation-bar",
+        {
+          "style": "light",
+          "enforceContrast": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

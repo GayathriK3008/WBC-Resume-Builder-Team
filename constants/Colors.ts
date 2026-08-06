@@ -34,7 +34,7 @@ export default {
   },
   dark: {
     text: '#fff',
-    background: '#000',
+    background: '#0f172a',
     tint: tintColorDark,
     tabIconDefault: '#ccc',
     tabIconSelected: tintColorDark,
