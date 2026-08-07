@@ -9,6 +9,7 @@ import {
   withdrawApplication,
   saveJob,
   getSavedJobs,
+  getApplicantResume,
 } from '../controllers/applicationController.js';
 
 const router = express.Router();
@@ -24,5 +25,6 @@ router.get('/saved-jobs', verifyToken, checkRole('job_seeker'), getSavedJobs);
 router.get('/job/:jobId', verifyToken, checkRole('recruiter', 'admin'), getJobApplications);
 router.get('/recruiter', verifyToken, checkRole('recruiter', 'admin'), getRecruiterApplications);
 router.put('/:id/status', verifyToken, checkRole('recruiter', 'admin'), updateApplicationStatus);
+router.get('/:id/resume', verifyToken, checkRole('recruiter', 'admin'), getApplicantResume);
 
 export default router;

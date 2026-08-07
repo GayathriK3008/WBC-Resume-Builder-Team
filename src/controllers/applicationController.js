@@ -1,6 +1,7 @@
 import JobApplication from '../models/JobApplication.js';
 import Job from '../models/Job.js';
 import SavedJob from '../models/SavedJob.js';
+import Resume from '../models/Resume.js';
 
 // @desc    Apply to a job
 // @route   POST /api/applications
@@ -319,6 +320,45 @@ const getSavedJobs = async (req, res) => {
   }
 };
 
+// @desc    Get applicant resume for a specific application
+// @route   GET /api/applications/:id/resume
+// @access  Private (Recruiter/Admin only)
+const getApplicantResume = async (req, res) => {
+  try {
+    const application = await JobApplication.findById(req.params.id);
+    if (!application) {
+      return res.status(404).json({ success: false, message: 'Application not found' });
+    }
+
+    // Check authorization - only the job's recruiter or admin can view
+    const job = await Job.findById(application.jobId);
+    if (!job) {
+      return res.status(404).json({ success: false, message: 'Job not found' });
+    }
+
+    if (job.companyId.toString() !== req.user.id && req.user.role !== 'admin') {
+      return res.status(403).json({ success: false, message: 'Not authorized to view this resume' });
+    }
+
+    if (!application.resumeId) {
+      return res.status(404).json({ success: false, message: 'No resume attached to this application' });
+    }
+
+    const resume = await Resume.findById(application.resumeId);
+    if (!resume) {
+      return res.status(404).json({ success: false, message: 'Resume not found' });
+    }
+
+    return res.json({ success: true, resume });
+  } catch (error) {
+    console.error(`Get Applicant Resume Error: ${error.message}`);
+    if (error.kind === 'ObjectId') {
+      return res.status(404).json({ success: false, message: 'Application not found' });
+    }
+    return res.status(500).json({ success: false, message: 'Server error retrieving resume' });
+  }
+};
+
 export {
   applyToJob,
   getMyApplications,
@@ -328,4 +368,5 @@ export {
   withdrawApplication,
   saveJob,
   getSavedJobs,
+  getApplicantResume,
 };
