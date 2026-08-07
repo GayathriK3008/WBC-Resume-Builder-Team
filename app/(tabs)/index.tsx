@@ -419,144 +419,75 @@ export default function HomeScreen() {
     );
   }
 
-  // Admin Content - Show Resume Stats (existing content)
-  const totalResumes = resumes?.length || 0;
-  const completedResumes = resumes?.filter(r => {
-    let score = 0;
-    if (r.basicInfo?.name && r.basicInfo?.summary) score += 1;
-    if (r.education?.length > 0) score += 1;
-    if (r.experience?.length > 0) score += 1;
-    if (r.skills?.length > 0) score += 1;
-    if (r.projects?.length > 0) score += 1;
-    if (r.certifications?.length > 0) score += 1;
-    return score >= 4;
-  }).length || 0;
-
-  const stats = [
-    { icon: FileText, label: 'Total Resumes', value: totalResumes, color: theme.primary },
-    { icon: Award, label: 'Completed', value: completedResumes, color: theme.secondary },
-    { icon: TrendingUp, label: 'In Progress', value: totalResumes - completedResumes, color: theme.accent },
-  ];
-
-  return (
-    <ScrollView style={s.container} contentContainerStyle={s.scrollContent}>
-      {/* Header */}
-      <View style={s.header}>
-        <View style={s.greetingRow}>
-          <View>
-            <Text style={s.greetingText}>Welcome back,</Text>
-            <Text style={s.nameText}>{user?.name?.split(' ')[0] || 'User'}</Text>
-          </View>
-          <TouchableOpacity style={s.logoutBtn} onPress={() => showAlert('Sign Out', 'Are you sure?', [
-            { text: 'Cancel', style: 'cancel' },
-            { text: 'Sign Out', style: 'destructive', onPress: () => logout() },
-          ])}>
-            <LogOut size={20} color={theme.secondary} />
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      {/* Stats Cards */}
-      <View style={s.statsRow}>
-        {stats.map((stat, idx) => (
-          <View key={idx} style={s.statCard}>
-            <View style={[s.statIconWrap, { backgroundColor: stat.color + '20' }]}>
-              <stat.icon size={20} color={stat.color} />
+  // Admin Content - Redirect to admin dashboard
+  if (isAdmin) {
+    return (
+      <ScrollView style={s.container} contentContainerStyle={s.scrollContent}>
+        <View style={s.header}>
+          <View style={s.greetingRow}>
+            <View>
+              <Text style={s.greetingText}>Welcome back,</Text>
+              <Text style={s.nameText}>{user?.name?.split(' ')[0] || 'Admin'}</Text>
             </View>
-            <Text style={s.statValue}>{stat.value}</Text>
-            <Text style={s.statLabel}>{stat.label}</Text>
+            <TouchableOpacity style={s.logoutBtn} onPress={() => showAlert('Sign Out', 'Are you sure?', [
+              { text: 'Cancel', style: 'cancel' },
+              { text: 'Sign Out', style: 'destructive', onPress: () => logout() },
+            ])}>
+              <LogOut size={20} color={theme.secondary} />
+            </TouchableOpacity>
           </View>
-        ))}
-      </View>
+        </View>
 
-      {/* Quick Actions */}
-      <View style={s.quickActions}>
-        <Text style={s.sectionTitle}>Quick Actions</Text>
+        <View style={s.quickActions}>
+          <Text style={s.sectionTitle}>Admin Tools</Text>
 
-        <TouchableOpacity style={s.actionCard} onPress={() => router.push('/resume/select-template')}>
-          <View style={[s.actionIconWrap, { backgroundColor: theme.primary + '20' }]}>
-            <Plus size={24} color={theme.primary} />
-          </View>
-          <View style={s.actionInfo}>
-            <Text style={s.actionTitle}>Create New Resume</Text>
-            <Text style={s.actionDesc}>Start building your professional resume with AI</Text>
-          </View>
-          <Text style={s.chevron}>›</Text>
-        </TouchableOpacity>
-
-        {totalResumes > 0 && (
-          <TouchableOpacity style={s.actionCard} onPress={() => router.push('/(tabs)/resume')}>
-            <View style={[s.actionIconWrap, { backgroundColor: theme.accent + '20' }]}>
-              <FileText size={24} color={theme.accent} />
+          <TouchableOpacity style={s.actionCard} onPress={() => router.push('/admin/users')}>
+            <View style={[s.actionIconWrap, { backgroundColor: theme.primary + '20' }]}>
+              <Users size={24} color={theme.primary} />
             </View>
             <View style={s.actionInfo}>
-              <Text style={s.actionTitle}>View My Resumes</Text>
-              <Text style={s.actionDesc}>{totalResumes} resume{totalResumes !== 1 ? 's' : ''} in your library</Text>
+              <Text style={s.actionTitle}>Manage Users</Text>
+              <Text style={s.actionDesc}>View and manage all registered users</Text>
             </View>
             <Text style={s.chevron}>›</Text>
           </TouchableOpacity>
-        )}
 
-          <TouchableOpacity style={s.actionCard} onPress={() => router.push('/(tabs)/profile')}>
-          <View style={[s.actionIconWrap, { backgroundColor: theme.secondary + '20' }]}>
-            <User size={24} color={theme.secondary} />
-          </View>
-          <View style={s.actionInfo}>
-            <Text style={s.actionTitle}>My Profile</Text>
-            <Text style={s.actionDesc}>Manage your account and preferences</Text>
-          </View>
-          <Text style={s.chevron}>›</Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* Recent / Empty State */}
-      <View style={s.recentSection}>
-        <Text style={s.sectionTitle}>Recent Activity</Text>
-        {totalResumes === 0 ? (
-          <View style={s.emptyContainer}>
-            <View style={s.emptyIcon}>
-              <Award size={48} color={theme.textMuted} />
+          <TouchableOpacity style={s.actionCard} onPress={() => router.push('/admin/recruiters')}>
+            <View style={[s.actionIconWrap, { backgroundColor: theme.secondary + '20' }]}>
+              <CheckSquare size={24} color={theme.secondary} />
             </View>
-            <Text style={s.emptyTitle}>No Resumes Yet</Text>
-            <Text style={s.emptySubtitle}>
-              Create your first AI-assisted resume to stand out to recruiters.
-            </Text>
-            <TouchableOpacity style={s.createBtn} onPress={() => router.push('/resume/select-template')}>
-              <Plus size={18} color="#fff" style={{ marginRight: 6 }} />
-              <Text style={s.createBtnText}>Create Resume</Text>
-            </TouchableOpacity>
-          </View>
-        ) : (
-          resumes.slice(0, 2).map((r, idx) => {
-            const progress = (() => {
-              let score = 0;
-              if (r.basicInfo?.name && r.basicInfo?.summary) score += 1;
-              if (r.education?.length > 0) score += 1;
-              if (r.experience?.length > 0) score += 1;
-              if (r.skills?.length > 0) score += 1;
-              if (r.projects?.length > 0) score += 1;
-              if (r.certifications?.length > 0) score += 1;
-              return Math.round((score / 6) * 100);
-            })();
-            return (
-              <TouchableOpacity
-                key={idx}
-                style={s.actionCard}
-                onPress={() => router.push({ pathname: '/resume/editor', params: { id: r._id } })}
-              >
-                <View style={[s.actionIconWrap, { backgroundColor: theme.primary + '20' }]}>
-                  <FileText size={24} color={theme.primary} />
-                </View>
-                <View style={s.actionInfo}>
-                  <Text style={s.actionTitle} numberOfLines={1}>{r.basicInfo.name || r.title}</Text>
-                  <Text style={s.actionDesc}>{progress}% complete • {r.templateId}</Text>
-                </View>
-                <Text style={s.chevron}>›</Text>
-              </TouchableOpacity>
-            );
-          })
-        )}
-      </View>
-    </ScrollView>
-  );
+            <View style={s.actionInfo}>
+              <Text style={s.actionTitle}>Recruiter Approvals</Text>
+              <Text style={s.actionDesc}>Review and approve pending recruiters</Text>
+            </View>
+            <Text style={s.chevron}>›</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={s.actionCard} onPress={() => router.push('/admin/jobs')}>
+            <View style={[s.actionIconWrap, { backgroundColor: theme.accent + '20' }]}>
+              <Briefcase size={24} color={theme.accent} />
+            </View>
+            <View style={s.actionInfo}>
+              <Text style={s.actionTitle}>Manage Jobs</Text>
+              <Text style={s.actionDesc}>View and moderate all job postings</Text>
+            </View>
+            <Text style={s.chevron}>›</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={s.actionCard} onPress={() => router.push('/admin/applications')}>
+            <View style={[s.actionIconWrap, { backgroundColor: '#10b98120' }]}>
+              <FileText size={24} color="#10b981" />
+            </View>
+            <View style={s.actionInfo}>
+              <Text style={s.actionTitle}>Applications</Text>
+              <Text style={s.actionDesc}>View all job applications</Text>
+            </View>
+            <Text style={s.chevron}>›</Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    );
+  }
+
+  return null;
 }

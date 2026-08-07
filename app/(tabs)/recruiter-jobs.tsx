@@ -29,7 +29,8 @@ export default function RecruiterJobsScreen() {
 
   useFocusEffect(
     React.useCallback(() => {
-      getMyJobs(selectedStatus !== 'all' ? { status: selectedStatus } : {});
+      const params = selectedStatus !== 'all' ? { status: selectedStatus } : {};
+      getMyJobs(params);
     }, [selectedStatus])
   );
 
@@ -95,8 +96,7 @@ export default function RecruiterJobsScreen() {
       fontWeight: '700',
     },
     filterRow: {
-      flexDirection: 'row',
-      gap: 8,
+      marginBottom: 16,
     },
     filterChip: {
       backgroundColor: theme.cardBg,
@@ -105,6 +105,7 @@ export default function RecruiterJobsScreen() {
       paddingVertical: 8,
       borderWidth: 1,
       borderColor: theme.cardBorder,
+      marginRight: 8,
     },
     filterChipActive: {
       backgroundColor: theme.secondary,
@@ -287,7 +288,7 @@ export default function RecruiterJobsScreen() {
           </View>
         
         {/* Status Filters */}
-        <View style={s.filterRow}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.filterRow}>
           {statusFilters.map(status => (
             <TouchableOpacity
               key={status}
@@ -299,7 +300,7 @@ export default function RecruiterJobsScreen() {
               </Text>
             </TouchableOpacity>
           ))}
-        </View>
+        </ScrollView>
       </View>
 
       {/* Jobs List */}

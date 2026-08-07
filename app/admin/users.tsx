@@ -136,8 +136,6 @@ export default function AdminUsersScreen() {
       justifyContent: 'center',
     },
     filterRow: {
-      flexDirection: 'row',
-      gap: 8,
       marginBottom: 16,
     },
     filterChip: {
@@ -147,6 +145,7 @@ export default function AdminUsersScreen() {
       paddingVertical: 8,
       borderWidth: 1,
       borderColor: theme.cardBorder,
+      marginRight: 8,
     },
     filterChipActive: {
       backgroundColor: theme.secondary,
@@ -341,7 +340,7 @@ export default function AdminUsersScreen() {
           </View>
 
           {/* Role Filters */}
-          <View style={s.filterRow}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.filterRow}>
             {roleFilters.map(role => (
               <TouchableOpacity
                 key={role}
@@ -353,7 +352,7 @@ export default function AdminUsersScreen() {
                 </Text>
               </TouchableOpacity>
             ))}
-          </View>
+          </ScrollView>
         </View>
 
         {/* Users List */}

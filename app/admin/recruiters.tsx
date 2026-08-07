@@ -120,8 +120,6 @@ export default function AdminRecruitersScreen() {
       marginBottom: 16,
     },
     filterRow: {
-      flexDirection: 'row',
-      gap: 8,
       marginBottom: 16,
     },
     filterChip: {
@@ -134,6 +132,7 @@ export default function AdminRecruitersScreen() {
       borderWidth: 1,
       borderColor: theme.cardBorder,
       gap: 6,
+      marginRight: 8,
     },
     filterChipActive: {
       backgroundColor: theme.secondary,
@@ -294,7 +293,7 @@ export default function AdminRecruitersScreen() {
         <View style={s.header}>
           <Text style={s.headerTitle}>Recruiter Approvals</Text>
 
-          <View style={s.filterRow}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.filterRow}>
             {filters.map(f => (
               <TouchableOpacity
                 key={f.key}
@@ -310,7 +309,7 @@ export default function AdminRecruitersScreen() {
                 </Text>
               </TouchableOpacity>
             ))}
-          </View>
+          </ScrollView>
         </View>
 
         {loading ? (

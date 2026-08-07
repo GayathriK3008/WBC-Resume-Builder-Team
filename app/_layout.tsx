@@ -53,6 +53,7 @@ export default function RootLayout() {
           <Stack.Screen name="resume/select-template" options={{ headerShown: false }} />
           <Stack.Screen name="resume/export" options={{ headerShown: false }} />
           <Stack.Screen name="resume/versions" options={{ headerShown: false }} />
+          <Stack.Screen name="resume/view/[id]" options={{ headerShown: false }} />
           <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
         </Stack>
       </AlertProvider>

@@ -6,6 +6,7 @@ export const useJobStore = create((set, get) => ({
   featuredJobs: [],
   savedJobs: [],
   myApplications: [],
+  appliedJobIds: [],
   currentJob: null,
   loading: false,
   error: null,
@@ -76,7 +77,10 @@ export const useJobStore = create((set, get) => ({
     try {
       const response = await api.post('/api/applications', jobData);
       const { application } = response.data;
-      set({ loading: false });
+      set({
+        appliedJobIds: [...get().appliedJobIds, jobData.jobId],
+        loading: false,
+      });
       return { success: true, application };
     } catch (err) {
       const errMsg = err.response?.data?.message || 'Failed to apply to job';
@@ -91,7 +95,8 @@ export const useJobStore = create((set, get) => ({
     try {
       const response = await api.get('/api/applications/my-applications', { params });
       const { applications } = response.data;
-      set({ myApplications: applications, loading: false });
+      const ids = applications.map(app => app.jobId?._id || app.jobId);
+      set({ myApplications: applications, appliedJobIds: ids, loading: false });
       return { success: true, applications };
     } catch (err) {
       const errMsg = err.response?.data?.message || 'Failed to fetch applications';
@@ -155,6 +160,19 @@ export const useJobStore = create((set, get) => ({
       const errMsg = err.response?.data?.message || 'Failed to withdraw application';
       set({ error: errMsg, loading: false });
       return { success: false, error: errMsg };
+    }
+  },
+
+  // ─── Fetch Applied Job IDs ─────────────────────────────────────────────────
+  fetchAppliedJobIds: async () => {
+    try {
+      const response = await api.get('/api/applications/my-applications');
+      const { applications } = response.data;
+      const ids = applications.map(app => app.jobId?._id || app.jobId);
+      set({ appliedJobIds: ids });
+      return ids;
+    } catch {
+      return [];
     }
   },
 

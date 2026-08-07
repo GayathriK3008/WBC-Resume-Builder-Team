@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Modal } from 'react-native';
 import { useRouter, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { RecruiterRoute } from '../../components/ProtectedRoute';
 import { useAuthStore } from '../../src/store/useAuthStore';
@@ -36,6 +36,8 @@ export default function RecruiterApplicationsScreen() {
   const { canUpdateApplicationStatus } = usePermissions();
 
   const [selectedStatus, setSelectedStatus] = useState('all');
+  const [showStatusModal, setShowStatusModal] = useState(false);
+  const [selectedApplication, setSelectedApplication] = useState(null);
 
   useFocusEffect(
     React.useCallback(() => {
@@ -47,27 +49,55 @@ export default function RecruiterApplicationsScreen() {
     }, [selectedStatus, jobId])
   );
 
-  const handleStatusUpdate = (applicationId, currentStatus, applicantName) => {
-    const statusOptions = ['pending', 'reviewed', 'shortlisted', 'interview', 'offered', 'rejected'];
-    const currentIndex = statusOptions.indexOf(currentStatus);
+  // Define valid status transitions
+  const getValidTransitions = (currentStatus) => {
+    const transitions = {
+      pending: [
+        { status: 'reviewed', label: 'Mark as Reviewed', positive: true },
+        { status: 'rejected', label: 'Reject', positive: false },
+      ],
+      reviewed: [
+        { status: 'shortlisted', label: 'Shortlist', positive: true },
+        { status: 'interview', label: 'Schedule Interview', positive: true },
+        { status: 'rejected', label: 'Reject', positive: false },
+      ],
+      shortlisted: [
+        { status: 'interview', label: 'Schedule Interview', positive: true },
+        { status: 'offered', label: 'Make Offer', positive: true },
+        { status: 'rejected', label: 'Reject', positive: false },
+      ],
+      interview: [
+        { status: 'offered', label: 'Make Offer', positive: true },
+        { status: 'shortlisted', label: 'Shortlist Again', positive: true },
+        { status: 'rejected', label: 'Reject', positive: false },
+      ],
+      offered: [
+        { status: 'hired', label: 'Mark as Hired', positive: true },
+        { status: 'rejected', label: 'Reject', positive: false },
+      ],
+      rejected: [],
+      withdrawn: [],
+      hired: [],
+    };
+    return transitions[currentStatus] || [];
+  };
+
+  const handleStatusUpdate = (application) => {
+    setSelectedApplication(application);
+    setShowStatusModal(true);
+  };
+
+  const updateStatus = async (newStatus) => {
+    if (!selectedApplication) return;
     
-    // Simple status cycling for demo - in real app, use proper modal
-    const nextStatus = statusOptions[(currentIndex + 1) % statusOptions.length];
-    
-    showAlert('Update Status', `Move ${applicantName} from ${currentStatus} to ${nextStatus}?`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Update',
-        onPress: async () => {
-          const result = await updateApplicationStatus(applicationId, nextStatus);
-          if (result.success) {
-            showAlert('Success', `Status updated to ${nextStatus}`);
-          } else {
-            showAlert('Error', result.error || 'Failed to update status');
-          }
-        }
-      }
-    ]);
+    const result = await updateApplicationStatus(selectedApplication._id, newStatus);
+    if (result.success) {
+      showAlert('Success', `Status updated to ${newStatus}`);
+      setShowStatusModal(false);
+      setSelectedApplication(null);
+    } else {
+      showAlert('Error', result.error || 'Failed to update status');
+    }
   };
 
   const s = StyleSheet.create({
@@ -91,8 +121,6 @@ export default function RecruiterApplicationsScreen() {
       marginBottom: 16,
     },
     filterRow: {
-      flexDirection: 'row',
-      gap: 8,
       marginBottom: 16,
     },
     filterChip: {
@@ -102,6 +130,7 @@ export default function RecruiterApplicationsScreen() {
       paddingVertical: 8,
       borderWidth: 1,
       borderColor: theme.cardBorder,
+      marginRight: 8,
     },
     filterChipActive: {
       backgroundColor: theme.secondary,
@@ -262,11 +291,107 @@ export default function RecruiterApplicationsScreen() {
       justifyContent: 'center',
       alignItems: 'center',
     },
+    // Status Modal Styles
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: 'rgba(0,0,0,0.5)',
+      justifyContent: 'flex-end',
+    },
+    modalContent: {
+      backgroundColor: theme.background,
+      borderTopLeftRadius: 20,
+      borderTopRightRadius: 20,
+      paddingBottom: 34,
+    },
+    modalHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingHorizontal: 24,
+      paddingVertical: 16,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.cardBorder,
+    },
+    modalTitle: {
+      fontSize: 18,
+      fontWeight: '700',
+      color: theme.textPrimary,
+    },
+    modalClose: {
+      fontSize: 16,
+      color: theme.secondary,
+      fontWeight: '600',
+    },
+    modalApplicantInfo: {
+      paddingHorizontal: 24,
+      paddingVertical: 16,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.cardBorder,
+    },
+    modalApplicantName: {
+      fontSize: 16,
+      fontWeight: '700',
+      color: theme.textPrimary,
+      marginBottom: 4,
+    },
+    modalCurrentStatus: {
+      fontSize: 13,
+      color: theme.textMuted,
+    },
+    modalSection: {
+      paddingHorizontal: 24,
+      paddingVertical: 16,
+    },
+    modalSectionTitle: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: theme.textPrimary,
+      marginBottom: 12,
+    },
+    statusOption: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: theme.cardBg,
+      borderRadius: 12,
+      padding: 16,
+      marginBottom: 8,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    statusOptionPositive: {
+      borderColor: '#10b98140',
+    },
+    statusOptionNegative: {
+      borderColor: '#ef444440',
+    },
+    statusOptionIcon: {
+      marginRight: 12,
+    },
+    statusOptionInfo: {
+      flex: 1,
+    },
+    statusOptionLabel: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: theme.textPrimary,
+      marginBottom: 2,
+    },
+    statusOptionDesc: {
+      fontSize: 12,
+      color: theme.textMuted,
+    },
+    noTransitionsText: {
+      fontSize: 14,
+      color: theme.textMuted,
+      textAlign: 'center',
+      paddingVertical: 24,
+    },
   });
 
   const statusFilters = ['all', 'pending', 'shortlisted', 'interview', 'offered', 'rejected'];
 
   return (
+    <>
     <RecruiterRoute>
       <ScrollView style={s.container} contentContainerStyle={s.scrollContent}>
         {/* Header */}
@@ -276,7 +401,7 @@ export default function RecruiterApplicationsScreen() {
         </Text>
         
         {/* Status Filters */}
-        <View style={s.filterRow}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.filterRow}>
           {statusFilters.map(status => (
             <TouchableOpacity
               key={status}
@@ -288,7 +413,7 @@ export default function RecruiterApplicationsScreen() {
               </Text>
             </TouchableOpacity>
           ))}
-        </View>
+        </ScrollView>
       </View>
 
       {/* Applications List */}
@@ -353,14 +478,14 @@ export default function RecruiterApplicationsScreen() {
               <View style={s.actionRow}>
                 <TouchableOpacity
                   style={[s.actionButton, s.viewResumeButton]}
-                  onPress={() => router.push(`/resume/view/${application.resumeId}`)}
+                  onPress={() => router.push(`/resume/view/${application._id}`)}
                 >
                   <FileText size={14} color={theme.secondary} />
                   <Text style={[s.actionButtonText, s.viewResumeButtonText]}>View Resume</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={s.actionButton}
-                  onPress={() => handleStatusUpdate(application._id, application.status, application.applicantName)}
+                  onPress={() => handleStatusUpdate(application)}
                 >
                   <ArrowRight size={14} color={theme.textSecondary} />
                   <Text style={s.actionButtonText}>Update Status</Text>
@@ -372,5 +497,72 @@ export default function RecruiterApplicationsScreen() {
       )}
     </ScrollView>
     </RecruiterRoute>
+
+    {/* Status Update Modal */}
+    <Modal
+      visible={showStatusModal}
+      transparent
+      animationType="slide"
+      onRequestClose={() => setShowStatusModal(false)}
+    >
+      <TouchableOpacity 
+        style={s.modalOverlay} 
+        activeOpacity={1} 
+        onPress={() => setShowStatusModal(false)}
+      >
+        <View style={s.modalContent} onStartShouldSetResponder={() => true}>
+          <View style={s.modalHeader}>
+            <Text style={s.modalTitle}>Update Status</Text>
+            <TouchableOpacity onPress={() => setShowStatusModal(false)}>
+              <Text style={s.modalClose}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+
+          {selectedApplication && (
+            <>
+              <View style={s.modalApplicantInfo}>
+                <Text style={s.modalApplicantName}>{selectedApplication.applicantName}</Text>
+                <Text style={s.modalCurrentStatus}>
+                  Current Status: {statusConfig[selectedApplication.status]?.label || selectedApplication.status}
+                </Text>
+              </View>
+
+              <View style={s.modalSection}>
+                <Text style={s.modalSectionTitle}>Move to</Text>
+                {getValidTransitions(selectedApplication.status).length === 0 ? (
+                  <Text style={s.noTransitionsText}>
+                    No status transitions available for {selectedApplication.status} applications.
+                  </Text>
+                ) : (
+                  getValidTransitions(selectedApplication.status).map((transition) => (
+                    <TouchableOpacity
+                      key={transition.status}
+                      style={[
+                        s.statusOption,
+                        transition.positive ? s.statusOptionPositive : s.statusOptionNegative,
+                      ]}
+                      onPress={() => updateStatus(transition.status)}
+                    >
+                      {transition.positive ? (
+                        <CheckCircle size={20} color="#10b981" style={s.statusOptionIcon} />
+                      ) : (
+                        <XCircle size={20} color="#ef4444" style={s.statusOptionIcon} />
+                      )}
+                      <View style={s.statusOptionInfo}>
+                        <Text style={s.statusOptionLabel}>{transition.label}</Text>
+                        <Text style={s.statusOptionDesc}>
+                          {transition.positive ? 'Positive move' : 'Negative move'}
+                        </Text>
+                      </View>
+                    </TouchableOpacity>
+                  ))
+                )}
+              </View>
+            </>
+          )}
+        </View>
+      </TouchableOpacity>
+    </Modal>
+    </>
   );
 }

@@ -20,7 +20,7 @@ export default function JobsScreen() {
   const theme = useTheme();
   const { showAlert } = useAlert();
   const { user } = useAuthStore();
-  const { jobs, featuredJobs, savedJobs, getJobs, getFeaturedJobs, saveJob, loading } = useJobStore();
+  const { jobs, featuredJobs, savedJobs, appliedJobIds, getJobs, getFeaturedJobs, saveJob, fetchAppliedJobIds, loading } = useJobStore();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFilters, setSelectedFilters] = useState({
@@ -35,7 +35,7 @@ export default function JobsScreen() {
       getJobs();
       getFeaturedJobs();
       if (user?.role === 'job_seeker') {
-        // getSavedJobs(); // Uncomment when saved jobs are implemented
+        fetchAppliedJobIds();
       }
     }, [])
   );
@@ -58,6 +58,10 @@ export default function JobsScreen() {
 
   const isJobSaved = (jobId) => {
     return savedJobs.some(sj => sj.jobId === jobId);
+  };
+
+  const isJobApplied = (jobId) => {
+    return appliedJobIds.includes(jobId);
   };
 
   const s = StyleSheet.create({
@@ -132,9 +136,7 @@ export default function JobsScreen() {
       marginBottom: 12,
     },
     filterRow: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: 8,
+      marginBottom: 8,
     },
     filterChip: {
       backgroundColor: theme.surfaceLight,
@@ -143,6 +145,7 @@ export default function JobsScreen() {
       paddingVertical: 8,
       borderWidth: 1,
       borderColor: theme.cardBorder,
+      marginRight: 8,
     },
     filterChipActive: {
       backgroundColor: theme.secondary,
@@ -276,10 +279,16 @@ export default function JobsScreen() {
       paddingVertical: 10,
       alignItems: 'center',
     },
+    applyButtonApplied: {
+      backgroundColor: '#10b98120',
+    },
     applyButtonText: {
       color: '#fff',
       fontSize: 14,
       fontWeight: '700',
+    },
+    applyButtonTextApplied: {
+      color: '#10b981',
     },
     emptyContainer: {
       alignItems: 'center',
@@ -342,7 +351,7 @@ export default function JobsScreen() {
           {showFilters && (
             <View style={s.filterSection}>
               <Text style={s.filterTitle}>Job Type</Text>
-              <View style={s.filterRow}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.filterRow}>
                 {JobTypeFilters.map(filter => (
                   <TouchableOpacity
                     key={filter}
@@ -361,10 +370,10 @@ export default function JobsScreen() {
                     ]}>{filter}</Text>
                   </TouchableOpacity>
                 ))}
-              </View>
+              </ScrollView>
 
               <Text style={[s.filterTitle, { marginTop: 12 }]}>Experience Level</Text>
-              <View style={s.filterRow}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.filterRow}>
                 {ExperienceFilters.map(filter => (
                   <TouchableOpacity
                     key={filter}
@@ -383,7 +392,7 @@ export default function JobsScreen() {
                     ]}>{filter}</Text>
                   </TouchableOpacity>
                 ))}
-              </View>
+              </ScrollView>
             </View>
           )}
         </View>
@@ -471,8 +480,11 @@ export default function JobsScreen() {
                 </View>
               )}
             </View>
-            <TouchableOpacity style={s.applyButton} onPress={() => router.push(`/jobs/${job._id}`)}>
-              <Text style={s.applyButtonText}>View Details</Text>
+            <TouchableOpacity
+              style={[s.applyButton, isJobApplied(job._id) && s.applyButtonApplied]}
+              onPress={() => router.push(`/jobs/${job._id}`)}
+            >
+              <Text style={[s.applyButtonText, isJobApplied(job._id) && s.applyButtonTextApplied]}>{isJobApplied(job._id) ? 'Applied' : 'View Details'}</Text>
             </TouchableOpacity>
           </TouchableOpacity>
         ))

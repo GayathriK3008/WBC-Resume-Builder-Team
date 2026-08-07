@@ -28,12 +28,12 @@ export const useRecruiterStore = create((set, get) => ({
     set({ loading: true, error: null });
     try {
       const response = await api.get('/api/jobs/my-jobs', { params });
-      const { jobs } = response.data;
+      const jobs = response.data.jobs || [];
       set({ myJobs: jobs, loading: false });
       return { success: true, jobs };
     } catch (err) {
       const errMsg = err.response?.data?.message || 'Failed to fetch your jobs';
-      set({ error: errMsg, loading: false });
+      set({ error: errMsg, loading: false, myJobs: [] });
       return { success: false, error: errMsg };
     }
   },

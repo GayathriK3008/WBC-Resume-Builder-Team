@@ -79,8 +79,6 @@ export default function AdminApplicationsScreen() {
       marginBottom: 16,
     },
     filterRow: {
-      flexDirection: 'row',
-      gap: 8,
       marginBottom: 16,
     },
     filterChip: {
@@ -90,6 +88,7 @@ export default function AdminApplicationsScreen() {
       paddingVertical: 8,
       borderWidth: 1,
       borderColor: theme.cardBorder,
+      marginRight: 8,
     },
     filterChipActive: {
       backgroundColor: theme.secondary,
@@ -250,7 +249,7 @@ export default function AdminApplicationsScreen() {
           <Text style={s.headerTitle}>All Applications</Text>
           
           {/* Status Filters */}
-          <View style={s.filterRow}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.filterRow}>
             {statusFilters.map(status => (
               <TouchableOpacity
                 key={status}
@@ -262,7 +261,7 @@ export default function AdminApplicationsScreen() {
                 </Text>
               </TouchableOpacity>
             ))}
-          </View>
+          </ScrollView>
         </View>
 
         {/* Applications List */}
