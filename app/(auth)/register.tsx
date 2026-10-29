@@ -315,7 +315,7 @@ export default function RegisterScreen() {
                   render={({ field: { onChange, onBlur, value } }) => (
                     <TextInput
                       style={s.input}
-                      placeholder="Enter your full name"
+                      placeholder={selectedRole === "recruiter" ? "Enter company name" : "Enter your full name"}
                       placeholderTextColor={s.placeholder.color}
                       onBlur={onBlur}
                       onChangeText={onChange}
