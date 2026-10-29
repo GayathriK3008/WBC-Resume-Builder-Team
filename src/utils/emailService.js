@@ -29,7 +29,7 @@ const sendOTPEmail = async (email, name, otp) => {
       subject,
       html: htmlContent,
     };
-
+console.log(mailOptions)
     const info = await transporter.sendMail(mailOptions);
     console.log('OTP Email sent:', info.messageId);
     return { success: true, messageId: info.messageId };

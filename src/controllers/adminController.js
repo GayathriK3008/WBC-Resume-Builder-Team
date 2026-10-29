@@ -102,7 +102,8 @@ const getAllUsers = async (req, res) => {
 // @access  Private (Admin only)
 const approveRecruiter = async (req, res) => {
   try {
-    const profile = await RecruiterProfile.findById(req.params.id);
+    console.log(`Approving recruiter with ID: ${req.params.id}`);
+    const profile = await RecruiterProfile.findOne({user: req.params.id});
     if (!profile) {
       return res.status(404).json({ success: false, message: 'Recruiter profile not found' });
     }
