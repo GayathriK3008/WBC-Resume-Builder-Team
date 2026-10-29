@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Image,
 import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useAuthStore } from '../../src/store/useAuthStore';
-import { User, Mail, Shield, LogOut, ChevronRight, Camera, Edit2, X, Check } from 'lucide-react-native';
+import { User, Mail, Shield, LogOut, ChevronRight, Camera, Edit2, X, Check, Building2, Briefcase, Phone, MapPin, Globe } from 'lucide-react-native';
 import { useColorScheme } from '@/components/useColorScheme';
 import Colors from '@/constants/Colors';
 import { useAlert } from '@/src/hooks/useAlert';
@@ -89,7 +89,7 @@ export default function ProfileScreen() {
   };
 
   const avatarUri = user?.avatar 
-    ? (user.avatar.startsWith('http') ? user.avatar : `http://192.168.1.3:5000${user.avatar}`)
+    ? (user.avatar.startsWith('http') ? user.avatar : `http://192.168.1.8:5000${user.avatar}`)
     : null;
 
   const s = StyleSheet.create({
@@ -364,6 +364,105 @@ export default function ProfileScreen() {
           </View>
         </View>
       </View>
+
+      {/* Recruiter: Company Info */}
+      {user?.role === 'recruiter' && (
+        <View style={s.section}>
+          <Text style={s.sectionTitle}>Company</Text>
+          <View style={s.menuCard}>
+            <View style={s.menuItem}>
+              <View style={[s.menuIconWrap, { backgroundColor: theme.secondary + '20' }]}>
+                <Building2 size={18} color={theme.secondary} />
+              </View>
+              <Text style={s.menuLabel}>Company</Text>
+              <Text style={s.menuValue} numberOfLines={1}>
+                {user?.recruiterProfile?.companyId?.name || 'Not set up'}
+              </Text>
+            </View>
+            {user?.recruiterProfile?.companyId?.industry ? (
+              <View style={s.menuItem}>
+                <View style={[s.menuIconWrap, { backgroundColor: theme.primary + '20' }]}>
+                  <Briefcase size={18} color={theme.primary} />
+                </View>
+                <Text style={s.menuLabel}>Industry</Text>
+                <Text style={s.menuValue} numberOfLines={1}>{user.recruiterProfile.companyId.industry}</Text>
+              </View>
+            ) : null}
+            {user?.recruiterProfile?.companyId?.address?.city ? (
+              <View style={s.menuItem}>
+                <View style={[s.menuIconWrap, { backgroundColor: theme.accent + '20' }]}>
+                  <MapPin size={18} color={theme.accent} />
+                </View>
+                <Text style={s.menuLabel}>Location</Text>
+                <Text style={s.menuValue} numberOfLines={1}>
+                  {user.recruiterProfile.companyId.address.city}{user.recruiterProfile.companyId.address.country ? `, ${user.recruiterProfile.companyId.address.country}` : ''}
+                </Text>
+              </View>
+            ) : null}
+            {user?.recruiterProfile?.jobTitle ? (
+              <View style={[s.menuItem, s.menuItemLast]}>
+                <View style={[s.menuIconWrap, { backgroundColor: '#10b98120' }]}>
+                  <User size={18} color="#10b981" />
+                </View>
+                <Text style={s.menuLabel}>Your Role</Text>
+                <Text style={s.menuValue} numberOfLines={1}>{user.recruiterProfile.jobTitle}</Text>
+              </View>
+            ) : null}
+            <TouchableOpacity style={[s.menuItem, s.menuItemLast]} onPress={() => router.push('/company/setup')}>
+              <View style={[s.menuIconWrap, { backgroundColor: theme.secondary + '20' }]}>
+                <Edit2 size={18} color={theme.secondary} />
+              </View>
+              <Text style={s.menuLabel}>Edit Company</Text>
+              <ChevronRight size={16} color={theme.textMuted} />
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
+
+      {/* Job Seeker: Profile Info */}
+      {user?.role === 'job_seeker' && user?.jobSeekerProfile && (
+        <View style={s.section}>
+          <Text style={s.sectionTitle}>Profile</Text>
+          <View style={s.menuCard}>
+            {user.jobSeekerProfile.headline ? (
+              <View style={s.menuItem}>
+                <View style={[s.menuIconWrap, { backgroundColor: theme.primary + '20' }]}>
+                  <Briefcase size={18} color={theme.primary} />
+                </View>
+                <Text style={s.menuLabel}>Headline</Text>
+                <Text style={s.menuValue} numberOfLines={1}>{user.jobSeekerProfile.headline}</Text>
+              </View>
+            ) : null}
+            {user.jobSeekerProfile.location ? (
+              <View style={s.menuItem}>
+                <View style={[s.menuIconWrap, { backgroundColor: theme.accent + '20' }]}>
+                  <MapPin size={18} color={theme.accent} />
+                </View>
+                <Text style={s.menuLabel}>Location</Text>
+                <Text style={s.menuValue} numberOfLines={1}>{user.jobSeekerProfile.location}</Text>
+              </View>
+            ) : null}
+            {user.jobSeekerProfile.phone ? (
+              <View style={s.menuItem}>
+                <View style={[s.menuIconWrap, { backgroundColor: '#10b98120' }]}>
+                  <Phone size={18} color="#10b981" />
+                </View>
+                <Text style={s.menuLabel}>Phone</Text>
+                <Text style={s.menuValue} numberOfLines={1}>{user.jobSeekerProfile.phone}</Text>
+              </View>
+            ) : null}
+            {user.jobSeekerProfile.experience ? (
+              <View style={[s.menuItem, s.menuItemLast]}>
+                <View style={[s.menuIconWrap, { backgroundColor: '#f59e0b20' }]}>
+                  <Briefcase size={18} color="#f59e0b" />
+                </View>
+                <Text style={s.menuLabel}>Experience</Text>
+                <Text style={s.menuValue} numberOfLines={1}>{user.jobSeekerProfile.experience} years</Text>
+              </View>
+            ) : null}
+          </View>
+        </View>
+      )}
 
       {/* Sign Out */}
       <View style={s.section}>

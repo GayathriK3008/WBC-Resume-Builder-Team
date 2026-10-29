@@ -329,27 +329,31 @@ export default function AdminRecruitersScreen() {
             </Text>
           </View>
         ) : (
-          recruiters.map((recruiter: any) => (
-            <View key={recruiter._id} style={s.recruiterCard}>
+          recruiters.map((profile: any) => {
+            const recruiterUser = profile.user || {};
+            const company = profile.companyId || {};
+            return (
+            <View key={profile._id} style={s.recruiterCard}>
               <View style={s.cardHeader}>
                 <View style={s.userInfo}>
                   <View style={s.userAvatar}>
                     <User size={24} color={theme.secondary} />
                   </View>
                   <View>
-                    <Text style={s.userName}>{recruiter.name}</Text>
-                    <Text style={s.userEmail}>{recruiter.email}</Text>
+                    <Text style={s.userName}>{recruiterUser.name || 'Unknown'}</Text>
+                    <Text style={s.userEmail}>{recruiterUser.email || ''}</Text>
+                    {company.name ? <Text style={s.userEmail}>{company.name}</Text> : null}
                   </View>
                 </View>
                 <View style={[
                   s.statusBadge,
-                  recruiter.isRecruiterApproved ? s.statusBadgeApproved : s.statusBadgePending,
+                  profile.isApproved ? s.statusBadgeApproved : s.statusBadgePending,
                 ]}>
                   <Text style={[
                     s.statusBadgeText,
-                    recruiter.isRecruiterApproved ? s.statusBadgeTextApproved : s.statusBadgeTextPending,
+                    profile.isApproved ? s.statusBadgeTextApproved : s.statusBadgeTextPending,
                   ]}>
-                    {recruiter.isRecruiterApproved ? 'Approved' : 'Pending'}
+                    {profile.isApproved ? 'Approved' : 'Pending'}
                   </Text>
                 </View>
               </View>
@@ -358,23 +362,23 @@ export default function AdminRecruitersScreen() {
                 <View style={s.metaItem}>
                   <Calendar size={14} color={theme.textMuted} />
                   <Text style={s.metaText}>
-                    Joined {new Date(recruiter.createdAt).toLocaleDateString()}
+                    Joined {new Date(recruiterUser.createdAt || profile.createdAt).toLocaleDateString()}
                   </Text>
                 </View>
               </View>
 
-              {!recruiter.isRecruiterApproved && (
+              {!profile.isApproved && (
                 <View style={s.actionRow}>
                   <TouchableOpacity
                     style={[s.actionButton, s.approveButton]}
-                    onPress={() => handleApprove(recruiter._id, recruiter.name)}
+                    onPress={() => handleApprove(profile._id, recruiterUser.name || 'this recruiter')}
                   >
                     <CheckCircle size={16} color="#10b981" />
                     <Text style={[s.actionButtonText, s.approveButtonText]}>Approve</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={[s.actionButton, s.rejectButton]}
-                    onPress={() => handleReject(recruiter._id, recruiter.name)}
+                    onPress={() => handleReject(profile._id, recruiterUser.name || 'this recruiter')}
                   >
                     <XCircle size={16} color={theme.error} />
                     <Text style={[s.actionButtonText, s.rejectButtonText]}>Reject</Text>
@@ -382,7 +386,8 @@ export default function AdminRecruitersScreen() {
                 </View>
               )}
             </View>
-          ))
+            );
+          })
         )}
       </ScrollView>
     </AdminRoute>

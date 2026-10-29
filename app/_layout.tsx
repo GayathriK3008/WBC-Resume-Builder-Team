@@ -48,6 +48,7 @@ export default function RootLayout() {
           <Stack.Screen name="admin/jobs" options={{ headerShown: false }} />
           <Stack.Screen name="admin/applications" options={{ headerShown: false }} />
           <Stack.Screen name="recruiter-pending" options={{ headerShown: false }} />
+          <Stack.Screen name="company/setup" options={{ headerShown: false }} />
           <Stack.Screen name="resume/editor" options={{ headerShown: false }} />
           <Stack.Screen name="resume/preview" options={{ headerShown: false }} />
           <Stack.Screen name="resume/select-template" options={{ headerShown: false }} />

@@ -20,6 +20,12 @@ export default function RecruiterPendingScreen() {
   const { user, logout, setAuthData } = useAuthStore();
   const [checking, setChecking] = useState(false);
 
+  useEffect(() => {
+    if (user && user.role === 'recruiter' && (!user.recruiterProfile || !user.recruiterProfile.companyId)) {
+      router.replace('/company/setup');
+    }
+  }, [user]);
+
   const checkApprovalStatus = useCallback(async () => {
     if (!user?.id) return;
     setChecking(true);
@@ -27,10 +33,9 @@ export default function RecruiterPendingScreen() {
       const response = await api.get('/api/auth/me');
       const updatedUser = response.data.user;
       if (updatedUser.isRecruiterApproved) {
-        // Update stored user data
         await setAuthData(
           useAuthStore.getState().token,
-          { ...user, isRecruiterApproved: true }
+          updatedUser
         );
         showAlert('Approved!', 'Your recruiter account has been approved. You can now post jobs.', [
           { text: 'Go to Dashboard', onPress: () => router.replace('/(tabs)/recruiter-jobs') },
@@ -273,7 +278,7 @@ export default function RecruiterPendingScreen() {
           <View style={s.infoItem}>
             <User size={16} color={theme.textSecondary} style={s.infoIcon} />
             <Text style={s.infoLabel}>Company:</Text>
-            <Text style={s.infoValue}>{user?.recruiterProfile?.companyName || 'N/A'}</Text>
+            <Text style={s.infoValue}>{user?.recruiterProfile?.companyId?.name || user?.recruiterProfile?.companyId || 'N/A'}</Text>
           </View>
         </View>
 

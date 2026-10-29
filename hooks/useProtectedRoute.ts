@@ -31,12 +31,15 @@ export function useProtectedRoute() {
     if (token && user && inAuthGroup) {
       navigationInitiated.current = true;
       requestAnimationFrame(() => {
-        // Check if recruiter needs approval
         if (user.role === 'recruiter' && !user.isRecruiterApproved) {
-          router.replace('/recruiter-pending');
+          if (!user.recruiterProfile || !user.recruiterProfile.companyId) {
+            router.replace('/company/setup');
+          } else {
+            router.replace('/recruiter-pending');
+          }
           return;
         }
-        
+
         switch (user.role) {
           case 'admin':
             router.replace('/(tabs)/admin-dashboard');

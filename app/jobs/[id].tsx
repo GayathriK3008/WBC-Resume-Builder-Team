@@ -538,8 +538,8 @@ export default function JobDetailsScreen() {
             </View>
             <View style={s.recruiterInfo}>
               <Text style={s.recruiterName}>{recruiterName}</Text>
-              {recruiterProfile?.companyName ? (
-                <Text style={s.recruiterCompany}>{recruiterProfile.companyName}</Text>
+              {recruiterProfile?.companyId?.name ? (
+                <Text style={s.recruiterCompany}>{recruiterProfile.companyId.name}</Text>
               ) : (
                 <Text style={s.recruiterRole}>Recruiter</Text>
               )}
