@@ -87,7 +87,14 @@ const getMyApplications = async (req, res) => {
       .skip((page - 1) * limit)
       .limit(parseInt(limit))
       .populate('jobId', 'title location jobType salaryRange')
-      .populate('companyId', 'name recruiterProfile avatar');
+      .populate({
+        path: 'companyId',
+        select: 'name avatar',
+        populate: {
+          path: 'recruiterProfile',
+          populate: { path: 'companyId', model: 'Company', select: 'name logo' },
+        },
+      });
 
     const total = await JobApplication.countDocuments(query);
 
@@ -128,7 +135,13 @@ const getJobApplications = async (req, res) => {
       .sort({ appliedAt: -1 })
       .skip((page - 1) * limit)
       .limit(parseInt(limit))
-      .populate('applicantId', 'name email avatar jobSeekerProfile')
+      .populate({
+        path: 'applicantId',
+        select: 'name email avatar',
+        populate: {
+          path: 'jobSeekerProfile',
+        },
+      })
       .populate('resumeId', 'basicInfo skills experience');
 
     const total = await JobApplication.countDocuments(query);
@@ -166,7 +179,13 @@ const getRecruiterApplications = async (req, res) => {
       .skip((page - 1) * limit)
       .limit(parseInt(limit))
       .populate('jobId', 'title location jobType')
-      .populate('applicantId', 'name email avatar jobSeekerProfile')
+      .populate({
+        path: 'applicantId',
+        select: 'name email avatar',
+        populate: {
+          path: 'jobSeekerProfile',
+        },
+      })
       .populate('resumeId', 'basicInfo skills experience');
 
     const total = await JobApplication.countDocuments(query);

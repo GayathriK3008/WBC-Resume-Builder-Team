@@ -14,6 +14,7 @@ import applicationRoutes from './src/routes/applications.js';
 import interviewRoutes from './src/routes/interviews.js';
 import adminRoutes from './src/routes/admin.js';
 import profileRoutes from './src/routes/profile.js';
+import companyRoutes from './src/routes/company.js';
 
 // Initialize app
 const app = express();
@@ -45,6 +46,7 @@ app.use('/api/applications', applicationRoutes);
 app.use('/api/interviews', interviewRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/profile', profileRoutes);
+app.use('/api/company', companyRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {

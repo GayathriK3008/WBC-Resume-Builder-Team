@@ -2,6 +2,8 @@ import User from '../models/User.js';
 import Job from '../models/Job.js';
 import JobApplication from '../models/JobApplication.js';
 import Interview from '../models/Interview.js';
+import RecruiterProfile from '../models/RecruiterProfile.js';
+import Company from '../models/Company.js';
 
 // @desc    Get platform statistics
 // @route   GET /api/admin/stats
@@ -100,19 +102,31 @@ const getAllUsers = async (req, res) => {
 // @access  Private (Admin only)
 const approveRecruiter = async (req, res) => {
   try {
-    const user = await User.findById(req.params.id);
-    if (!user) {
-      return res.status(404).json({ success: false, message: 'User not found' });
+    const profile = await RecruiterProfile.findById(req.params.id);
+    if (!profile) {
+      return res.status(404).json({ success: false, message: 'Recruiter profile not found' });
     }
 
-    if (user.role !== 'recruiter') {
-      return res.status(400).json({ success: false, message: 'User is not a recruiter' });
+    profile.isApproved = true;
+    profile.approvedAt = new Date();
+    profile.approvedBy = req.user.id;
+    await profile.save();
+
+    const user = await User.findById(profile.user);
+    if (user) {
+      user.isRecruiterApproved = true;
+      await user.save();
     }
 
-    user.isRecruiterApproved = true;
-    await user.save();
+    const populatedUser = await User.findById(profile.user)
+      .select('-password -otp -otpExpiry')
+      .populate('recruiterProfile')
+      .populate({
+        path: 'recruiterProfile',
+        populate: { path: 'companyId', model: 'Company' },
+      });
 
-    return res.json({ success: true, message: 'Recruiter approved successfully', user });
+    return res.json({ success: true, message: 'Recruiter approved successfully', user: populatedUser });
   } catch (error) {
     console.error(`Approve Recruiter Error: ${error.message}`);
     return res.status(500).json({ success: false, message: 'Server error approving recruiter' });
@@ -124,17 +138,20 @@ const approveRecruiter = async (req, res) => {
 // @access  Private (Admin only)
 const rejectRecruiter = async (req, res) => {
   try {
-    const user = await User.findById(req.params.id);
-    if (!user) {
-      return res.status(404).json({ success: false, message: 'User not found' });
+    const profile = await RecruiterProfile.findById(req.params.id);
+    if (!profile) {
+      return res.status(404).json({ success: false, message: 'Recruiter profile not found' });
     }
 
-    if (user.role !== 'recruiter') {
-      return res.status(400).json({ success: false, message: 'User is not a recruiter' });
-    }
+    profile.isApproved = false;
+    profile.rejectionReason = req.body.reason || '';
+    await profile.save();
 
-    user.isRecruiterApproved = false;
-    await user.save();
+    const user = await User.findById(profile.user);
+    if (user) {
+      user.isRecruiterApproved = false;
+      await user.save();
+    }
 
     return res.json({ success: true, message: 'Recruiter rejected', user });
   } catch (error) {
@@ -148,14 +165,15 @@ const rejectRecruiter = async (req, res) => {
 // @access  Private (Admin only)
 const getPendingRecruiters = async (req, res) => {
   try {
-    const recruiters = await User.find({ role: 'recruiter', isRecruiterApproved: false })
-      .select('-password -otp -otpExpiry')
+    const profiles = await RecruiterProfile.find({ isApproved: false })
+      .populate('user', 'name email avatar createdAt')
+      .populate('companyId')
       .sort({ createdAt: -1 });
 
     return res.json({
       success: true,
-      count: recruiters.length,
-      recruiters,
+      count: profiles.length,
+      recruiters: profiles,
     });
   } catch (error) {
     console.error(`Get Pending Recruiters Error: ${error.message}`);
@@ -169,32 +187,37 @@ const getPendingRecruiters = async (req, res) => {
 const getAllRecruiters = async (req, res) => {
   try {
     const { status, page = 1, limit = 20, search } = req.query;
-    
-    const query = { role: 'recruiter' };
-    if (status === 'approved') query.isRecruiterApproved = true;
-    if (status === 'pending') query.isRecruiterApproved = false;
+
+    const query = {};
+    if (status === 'approved') query.isApproved = true;
+    if (status === 'pending') query.isApproved = false;
     if (search) {
-      query.$or = [
-        { name: new RegExp(search, 'i') },
-        { email: new RegExp(search, 'i') },
-      ];
+      const matchingUsers = await User.find({
+        role: 'recruiter',
+        $or: [
+          { name: new RegExp(search, 'i') },
+          { email: new RegExp(search, 'i') },
+        ],
+      }).select('_id');
+      query.user = { $in: matchingUsers.map(u => u._id) };
     }
 
-    const recruiters = await User.find(query)
-      .select('-password -otp -otpExpiry')
+    const profiles = await RecruiterProfile.find(query)
+      .populate('user', 'name email avatar createdAt')
+      .populate('companyId')
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(parseInt(limit));
 
-    const total = await User.countDocuments(query);
+    const total = await RecruiterProfile.countDocuments(query);
 
     return res.json({
       success: true,
-      count: recruiters.length,
+      count: profiles.length,
       total,
       page: parseInt(page),
       pages: Math.ceil(total / limit),
-      recruiters,
+      recruiters: profiles,
     });
   } catch (error) {
     console.error(`Get All Recruiters Error: ${error.message}`);
@@ -242,7 +265,14 @@ const getAllJobs = async (req, res) => {
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(parseInt(limit))
-      .populate('companyId', 'name email');
+      .populate({
+        path: 'companyId',
+        select: 'name email',
+        populate: {
+          path: 'recruiterProfile',
+          populate: { path: 'companyId', model: 'Company', select: 'name' },
+        },
+      });
 
     const total = await Job.countDocuments(query);
 
@@ -294,8 +324,19 @@ const getAllApplications = async (req, res) => {
       .sort({ appliedAt: -1 })
       .skip((page - 1) * limit)
       .limit(parseInt(limit))
-      .populate('applicantId', 'name email')
-      .populate('companyId', 'name')
+      .populate({
+        path: 'applicantId',
+        select: 'name email',
+        populate: { path: 'jobSeekerProfile' },
+      })
+      .populate({
+        path: 'companyId',
+        select: 'name',
+        populate: {
+          path: 'recruiterProfile',
+          populate: { path: 'companyId', model: 'Company', select: 'name' },
+        },
+      })
       .populate('jobId', 'title');
 
     const total = await JobApplication.countDocuments(query);

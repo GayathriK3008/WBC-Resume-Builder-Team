@@ -1,4 +1,7 @@
 import User from '../models/User.js';
+import JobSeekerProfile from '../models/JobSeekerProfile.js';
+import RecruiterProfile from '../models/RecruiterProfile.js';
+import Company from '../models/Company.js';
 import multer from 'multer';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -7,7 +10,6 @@ import fs from 'fs';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Configure multer for avatar uploads
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
     const uploadDir = path.join(__dirname, '../../uploads/avatars');
@@ -24,12 +26,11 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage: storage,
-  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+  limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: function (req, file, cb) {
     const allowedTypes = /jpeg|jpg|png|gif/;
     const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
     const mimetype = allowedTypes.test(file.mimetype);
-
     if (mimetype && extname) {
       return cb(null, true);
     } else {
@@ -38,9 +39,17 @@ const upload = multer({
   }
 });
 
-// @desc    Update user profile
-// @route   PUT /api/profile
-// @access  Private
+const populateUser = async (userId) => {
+  return await User.findById(userId)
+    .select('-password -otp -otpExpiry')
+    .populate('recruiterProfile')
+    .populate({
+      path: 'recruiterProfile',
+      populate: { path: 'companyId', model: 'Company' },
+    })
+    .populate('jobSeekerProfile');
+};
+
 const updateProfile = async (req, res) => {
   try {
     const user = await User.findById(req.user.id);
@@ -49,22 +58,19 @@ const updateProfile = async (req, res) => {
     }
 
     const { name, avatar } = req.body;
-    
     if (name) user.name = name;
     if (avatar) user.avatar = avatar;
 
     await user.save();
 
-    return res.json({ success: true, message: 'Profile updated successfully', user });
+    const populatedUser = await populateUser(user._id);
+    return res.json({ success: true, message: 'Profile updated successfully', user: populatedUser });
   } catch (error) {
     console.error(`Update Profile Error: ${error.message}`);
     return res.status(500).json({ success: false, message: 'Server error updating profile' });
   }
 };
 
-// @desc    Upload avatar
-// @route   POST /api/profile/avatar
-// @access  Private
 const uploadAvatar = async (req, res) => {
   try {
     if (!req.file) {
@@ -76,7 +82,6 @@ const uploadAvatar = async (req, res) => {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
 
-    // Delete old avatar if exists
     if (user.avatar && user.avatar.startsWith('/uploads/')) {
       const oldAvatarPath = path.join(__dirname, '../../..', user.avatar);
       if (fs.existsSync(oldAvatarPath)) {
@@ -84,20 +89,17 @@ const uploadAvatar = async (req, res) => {
       }
     }
 
-    // Update user avatar
     user.avatar = `/uploads/avatars/${req.file.filename}`;
     await user.save();
 
-    return res.json({ success: true, message: 'Avatar uploaded successfully', user });
+    const populatedUser = await populateUser(user._id);
+    return res.json({ success: true, message: 'Avatar uploaded successfully', user: populatedUser });
   } catch (error) {
     console.error(`Avatar Upload Error: ${error.message}`);
     return res.status(500).json({ success: false, message: 'Server error uploading avatar' });
   }
 };
 
-// @desc    Delete avatar
-// @route   DELETE /api/profile/avatar
-// @access  Private
 const deleteAvatar = async (req, res) => {
   try {
     const user = await User.findById(req.user.id);
@@ -105,7 +107,6 @@ const deleteAvatar = async (req, res) => {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
 
-    // Delete avatar file if exists
     if (user.avatar && user.avatar.startsWith('/uploads/')) {
       const avatarPath = path.join(__dirname, '../../..', user.avatar);
       if (fs.existsSync(avatarPath)) {
@@ -113,20 +114,17 @@ const deleteAvatar = async (req, res) => {
       }
     }
 
-    // Clear avatar from user
     user.avatar = null;
     await user.save();
 
-    return res.json({ success: true, message: 'Avatar deleted successfully', user });
+    const populatedUser = await populateUser(user._id);
+    return res.json({ success: true, message: 'Avatar deleted successfully', user: populatedUser });
   } catch (error) {
     console.error(`Delete Avatar Error: ${error.message}`);
     return res.status(500).json({ success: false, message: 'Server error deleting avatar' });
   }
 };
 
-// @desc    Update job seeker profile
-// @route   PUT /api/profile/job-seeker
-// @access  Private (Job Seeker only)
 const updateJobSeekerProfile = async (req, res) => {
   try {
     const user = await User.findById(req.user.id);
@@ -144,33 +142,37 @@ const updateJobSeekerProfile = async (req, res) => {
       skills, linkedinUrl, githubUrl, portfolioUrl, about
     } = req.body;
 
-    if (headline) user.jobSeekerProfile.headline = headline;
-    if (location) user.jobSeekerProfile.location = location;
-    if (phone) user.jobSeekerProfile.phone = phone;
-    if (currentRole) user.jobSeekerProfile.currentRole = currentRole;
-    if (currentCompany) user.jobSeekerProfile.currentCompany = currentCompany;
-    if (experience) user.jobSeekerProfile.experience = experience;
-    if (expectedSalary !== undefined) user.jobSeekerProfile.expectedSalary = expectedSalary;
-    if (jobTypePreferences) user.jobSeekerProfile.jobTypePreferences = jobTypePreferences;
-    if (industryPreferences) user.jobSeekerProfile.industryPreferences = industryPreferences;
-    if (skills) user.jobSeekerProfile.skills = skills;
-    if (linkedinUrl) user.jobSeekerProfile.linkedinUrl = linkedinUrl;
-    if (githubUrl) user.jobSeekerProfile.githubUrl = githubUrl;
-    if (portfolioUrl) user.jobSeekerProfile.portfolioUrl = portfolioUrl;
-    if (about) user.jobSeekerProfile.about = about;
+    let profile = await JobSeekerProfile.findOne({ user: req.user.id });
 
-    await user.save();
+    if (!profile) {
+      profile = await JobSeekerProfile.create({ user: req.user.id });
+    }
 
-    return res.json({ success: true, message: 'Job seeker profile updated successfully', user });
+    if (headline !== undefined) profile.headline = headline;
+    if (location !== undefined) profile.location = location;
+    if (phone !== undefined) profile.phone = phone;
+    if (currentRole !== undefined) profile.currentRole = currentRole;
+    if (currentCompany !== undefined) profile.currentCompany = currentCompany;
+    if (experience !== undefined) profile.experience = experience;
+    if (expectedSalary !== undefined) profile.expectedSalary = expectedSalary;
+    if (jobTypePreferences !== undefined) profile.jobTypePreferences = jobTypePreferences;
+    if (industryPreferences !== undefined) profile.industryPreferences = industryPreferences;
+    if (skills !== undefined) profile.skills = skills;
+    if (linkedinUrl !== undefined) profile.linkedinUrl = linkedinUrl;
+    if (githubUrl !== undefined) profile.githubUrl = githubUrl;
+    if (portfolioUrl !== undefined) profile.portfolioUrl = portfolioUrl;
+    if (about !== undefined) profile.about = about;
+
+    await profile.save();
+
+    const populatedUser = await populateUser(user._id);
+    return res.json({ success: true, message: 'Job seeker profile updated successfully', user: populatedUser });
   } catch (error) {
     console.error(`Update Job Seeker Profile Error: ${error.message}`);
     return res.status(500).json({ success: false, message: 'Server error updating job seeker profile' });
   }
 };
 
-// @desc    Update recruiter profile
-// @route   PUT /api/profile/recruiter
-// @access  Private (Recruiter only)
 const updateRecruiterProfile = async (req, res) => {
   try {
     const user = await User.findById(req.user.id);
@@ -182,21 +184,23 @@ const updateRecruiterProfile = async (req, res) => {
       return res.status(403).json({ success: false, message: 'Only recruiters can update recruiter profile' });
     }
 
-    const {
-      companyName, website, location, phone, about, teamSize, industry
-    } = req.body;
+    const { jobTitle, department, phone, about } = req.body;
 
-    if (companyName) user.recruiterProfile.companyName = companyName;
-    if (website) user.recruiterProfile.website = website;
-    if (location) user.recruiterProfile.location = location;
-    if (phone) user.recruiterProfile.phone = phone;
-    if (about) user.recruiterProfile.about = about;
-    if (teamSize) user.recruiterProfile.teamSize = teamSize;
-    if (industry) user.recruiterProfile.industry = industry;
+    let profile = await RecruiterProfile.findOne({ user: req.user.id });
 
-    await user.save();
+    if (!profile) {
+      return res.status(404).json({ success: false, message: 'Recruiter profile not found. Please set up your company first.' });
+    }
 
-    return res.json({ success: true, message: 'Recruiter profile updated successfully', user });
+    if (jobTitle !== undefined) profile.jobTitle = jobTitle;
+    if (department !== undefined) profile.department = department;
+    if (phone !== undefined) profile.phone = phone;
+    if (about !== undefined) profile.about = about;
+
+    await profile.save();
+
+    const populatedUser = await populateUser(user._id);
+    return res.json({ success: true, message: 'Recruiter profile updated successfully', user: populatedUser });
   } catch (error) {
     console.error(`Update Recruiter Profile Error: ${error.message}`);
     return res.status(500).json({ success: false, message: 'Server error updating recruiter profile' });
@@ -209,5 +213,5 @@ export {
   deleteAvatar,
   updateJobSeekerProfile,
   updateRecruiterProfile,
-  upload, // Export multer middleware for route usage
+  upload,
 };

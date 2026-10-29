@@ -1,5 +1,6 @@
 import Job from '../models/Job.js';
 import JobApplication from '../models/JobApplication.js';
+import RecruiterProfile from '../models/RecruiterProfile.js';
 
 // @desc    Create a new job posting
 // @route   POST /api/jobs
@@ -34,9 +35,9 @@ const createJob = async (req, res) => {
       skills,
       industry,
       companyId: user._id,
-      companyName: user.recruiterProfile?.companyName || user.name,
+      companyName: user.recruiterProfile?.companyId?.name || user.name,
       companyLogo: companyLogo || user.avatar || '',
-      companyWebsite: companyWebsite || user.recruiterProfile?.website || '',
+      companyWebsite: companyWebsite || user.recruiterProfile?.companyId?.website || '',
       applicationDeadline,
       status: 'active',
     });
@@ -94,7 +95,14 @@ const getJobs = async (req, res) => {
       .sort(sortOptions)
       .skip((page - 1) * limit)
       .limit(parseInt(limit))
-      .populate('companyId', 'name recruiterProfile avatar');
+      .populate({
+        path: 'companyId',
+        select: 'name avatar',
+        populate: {
+          path: 'recruiterProfile',
+          populate: { path: 'companyId', model: 'Company', select: 'name logo website industry' },
+        },
+      });
 
     const total = await Job.countDocuments(query);
 
@@ -117,7 +125,14 @@ const getJobs = async (req, res) => {
 // @access  Public
 const getJobById = async (req, res) => {
   try {
-    const job = await Job.findById(req.params.id).populate('companyId', 'name recruiterProfile avatar');
+    const job = await Job.findById(req.params.id).populate({
+      path: 'companyId',
+      select: 'name avatar',
+      populate: {
+        path: 'recruiterProfile',
+        populate: { path: 'companyId', model: 'Company', select: 'name logo website industry' },
+      },
+    });
 
     if (!job) {
       return res.status(404).json({ success: false, message: 'Job not found' });
@@ -236,7 +251,14 @@ const getFeaturedJobs = async (req, res) => {
     const jobs = await Job.find({ isActive: true, status: 'active', isFeatured: true })
       .sort({ createdAt: -1 })
       .limit(10)
-      .populate('companyId', 'name recruiterProfile avatar');
+      .populate({
+        path: 'companyId',
+        select: 'name avatar',
+        populate: {
+          path: 'recruiterProfile',
+          populate: { path: 'companyId', model: 'Company', select: 'name logo website industry' },
+        },
+      });
 
     return res.json({ success: true, count: jobs.length, jobs });
   } catch (error) {
@@ -267,7 +289,14 @@ const getSimilarJobs = async (req, res) => {
     })
       .sort({ createdAt: -1 })
       .limit(5)
-      .populate('companyId', 'name recruiterProfile avatar');
+      .populate({
+        path: 'companyId',
+        select: 'name avatar',
+        populate: {
+          path: 'recruiterProfile',
+          populate: { path: 'companyId', model: 'Company', select: 'name logo website industry' },
+        },
+      });
 
     return res.json({ success: true, count: similarJobs.length, jobs: similarJobs });
   } catch (error) {

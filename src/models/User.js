@@ -36,41 +36,12 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
-    recruiterProfile: {
-      companyName: { type: String, trim: true, default: '' },
-      website: { type: String, trim: true, default: '' },
-      location: { type: String, trim: true, default: '' },
-      phone: { type: String, trim: true, default: '' },
-      about: { type: String, trim: true, default: '' },
-      teamSize: { type: String, trim: true, default: '' },
-      industry: { type: String, trim: true, default: '' },
-    },
-    jobSeekerProfile: {
-      headline: { type: String, trim: true, default: '' },
-      location: { type: String, trim: true, default: '' },
-      phone: { type: String, trim: true, default: '' },
-      currentRole: { type: String, trim: true, default: '' },
-      currentCompany: { type: String, trim: true, default: '' },
-      experience: { type: String, enum: ['0-1', '1-3', '3-5', '5-10', '10+'], default: '1-3' },
-      expectedSalary: { type: Number, default: 0 },
-      jobTypePreferences: [{
-        type: String,
-        enum: ['full-time', 'part-time', 'contract', 'internship', 'remote'],
-      }],
-      industryPreferences: [{ type: String, trim: true }],
-      skills: [{ type: String, trim: true }],
-      linkedinUrl: { type: String, trim: true, default: '' },
-      githubUrl: { type: String, trim: true, default: '' },
-      portfolioUrl: { type: String, trim: true, default: '' },
-      about: { type: String, trim: true, default: '' },
-    },
     googleId: {
       type: String,
     },
     avatar: {
       type: String,
     },
-    // Cloud storage fields (future-proof for Cloudinary/S3)
     avatarCloud: {
       publicId: { type: String, default: '' },
       url: { type: String, default: '' },
@@ -79,10 +50,25 @@ const userSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true },
   }
 );
 
-// Hash password before saving if it has been modified
+userSchema.virtual('recruiterProfile', {
+  ref: 'RecruiterProfile',
+  localField: '_id',
+  foreignField: 'user',
+  justOne: true,
+});
+
+userSchema.virtual('jobSeekerProfile', {
+  ref: 'JobSeekerProfile',
+  localField: '_id',
+  foreignField: 'user',
+  justOne: true,
+});
+
 userSchema.pre('save', async function (next) {
   if (!this.isModified('password')) {
     return next();
@@ -96,7 +82,6 @@ userSchema.pre('save', async function (next) {
   }
 });
 
-// Compare password method
 userSchema.methods.comparePassword = async function (enteredPassword) {
   if (!this.password) return false;
   return await bcrypt.compare(enteredPassword, this.password);

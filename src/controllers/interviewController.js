@@ -118,7 +118,11 @@ const getRecruiterInterviews = async (req, res) => {
       .limit(parseInt(limit))
       .populate('applicationId', 'jobTitle status applicantName applicantEmail')
       .populate('jobId', 'title location')
-      .populate('applicantId', 'name email avatar jobSeekerProfile')
+      .populate({
+        path: 'applicantId',
+        select: 'name email avatar',
+        populate: { path: 'jobSeekerProfile' },
+      })
       .populate('interviewerId', 'name email');
 
     const total = await Interview.countDocuments(query);

@@ -8,6 +8,7 @@
     "start": "nodemon index.js",
     "dev": "nodemon index.js",
     "seed:admin": "node scripts/seedAdmin.js",
+    "migrate:profiles": "node scripts/migrateProfiles.js",
     "test": "node test.js"
   },
   "dependencies": {

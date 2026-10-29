@@ -14,11 +14,17 @@ const verifyToken = async (req, res, next) => {
       return res.status(401).json({ success: false, message: 'Not authorized, token missing' });
     }
 
-    // Verify token
     const decoded = jwt.verify(token, process.env.JWT_SECRET || 'supersecretjwtkey123!');
 
-    // Get user from database
-    req.user = await User.findById(decoded.id).select('-password');
+    req.user = await User.findById(decoded.id)
+      .select('-password')
+      .populate('recruiterProfile')
+      .populate({
+        path: 'recruiterProfile',
+        populate: { path: 'companyId', model: 'Company' },
+      })
+      .populate('jobSeekerProfile');
+
     if (!req.user) {
       return res.status(401).json({ success: false, message: 'User not found' });
     }
