@@ -1,5 +1,31 @@
+import mongoose from 'mongoose';
 import Interview from '../models/Interview.js';
 import JobApplication from '../models/JobApplication.js';
+
+const interviewTypes = ['phone', 'video', 'technical', 'onsite', 'panel'];
+const interviewStatuses = ['scheduled', 'completed', 'cancelled', 'rescheduled'];
+
+const validateInterviewChanges = (body, { requireDate = false } = {}) => {
+  if (requireDate && !body.scheduledDate) return 'scheduledDate is required';
+  if (body.scheduledDate !== undefined) {
+    const date = new Date(body.scheduledDate);
+    if (Number.isNaN(date.getTime()) || date.getTime() <= Date.now()) {
+      return 'scheduledDate must be a valid future date';
+    }
+  }
+  if (body.type !== undefined && !interviewTypes.includes(body.type)) return 'Invalid interview type';
+  if (body.duration !== undefined && (!Number.isInteger(Number(body.duration)) || Number(body.duration) < 1 || Number(body.duration) > 480)) {
+    return 'duration must be an integer between 1 and 480 minutes';
+  }
+  if (body.status !== undefined && !interviewStatuses.includes(body.status)) return 'Invalid interview status';
+  if (body.location !== undefined && (typeof body.location !== 'string' || body.location.length > 500)) {
+    return 'location must be 500 characters or fewer';
+  }
+  if (body.meetingLink !== undefined && (typeof body.meetingLink !== 'string' || body.meetingLink.length > 2048)) {
+    return 'meetingLink must be 2048 characters or fewer';
+  }
+  return '';
+};
 
 // @desc    Schedule an interview
 // @route   POST /api/interviews
@@ -18,6 +44,14 @@ const scheduleInterview = async (req, res) => {
 
     if (!applicationId || !scheduledDate) {
       return res.status(400).json({ success: false, message: 'Application ID and scheduled date are required' });
+    }
+    if (!mongoose.isValidObjectId(applicationId)) {
+      return res.status(400).json({ success: false, message: 'Invalid applicationId' });
+    }
+    const validationError = validateInterviewChanges(req.body, { requireDate: true });
+    if (validationError) return res.status(400).json({ success: false, message: validationError });
+    if (interviewerId && !mongoose.isValidObjectId(interviewerId)) {
+      return res.status(400).json({ success: false, message: 'Invalid interviewerId' });
     }
 
     if (req.user.role !== 'recruiter' && req.user.role !== 'admin') {
@@ -145,6 +179,11 @@ const getRecruiterInterviews = async (req, res) => {
 // @route   PUT /api/interviews/:id
 // @access  Private (Recruiter only)
 const updateInterview = async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ success: false, message: 'Invalid interview ID' });
+  }
+  const validationError = validateInterviewChanges(req.body);
+  if (validationError) return res.status(400).json({ success: false, message: validationError });
   try {
     const interview = await Interview.findById(req.params.id);
     if (!interview) {
@@ -187,6 +226,13 @@ const submitInterviewFeedback = async (req, res) => {
       recommendation,
       interviewerNotes,
     } = req.body;
+
+    if (rating !== undefined && (!Number.isInteger(Number(rating)) || Number(rating) < 1 || Number(rating) > 5)) {
+      return res.status(400).json({ success: false, message: 'rating must be an integer between 1 and 5' });
+    }
+    if (recommendation !== undefined && recommendation && !['strong-hire', 'hire', 'no-hire', 'strong-no-hire'].includes(recommendation)) {
+      return res.status(400).json({ success: false, message: 'Invalid interview recommendation' });
+    }
 
     const interview = await Interview.findById(req.params.id);
     if (!interview) {
@@ -237,6 +283,9 @@ const submitInterviewFeedback = async (req, res) => {
 // @route   PUT /api/interviews/:id/cancel
 // @access  Private (Recruiter only)
 const cancelInterview = async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ success: false, message: 'Invalid interview ID' });
+  }
   try {
     const interview = await Interview.findById(req.params.id);
     if (!interview) {

@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import './src/config/loadEnv.js';
 import express from 'express';
 import cors from 'cors';
 import morgan from 'morgan';
@@ -15,12 +15,10 @@ import interviewRoutes from './src/routes/interviews.js';
 import adminRoutes from './src/routes/admin.js';
 import profileRoutes from './src/routes/profile.js';
 import companyRoutes from './src/routes/company.js';
+import communicationTemplateRoutes from './src/routes/communicationTemplates.js';
 
 // Initialize app
 const app = express();
-
-// Connect to MongoDB
-connectDB();
 
 // Global Middlewares
 app.use(cors());
@@ -47,6 +45,7 @@ app.use('/api/interviews', interviewRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/company', companyRoutes);
+app.use('/api/communication-templates', communicationTemplateRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {
@@ -59,13 +58,23 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 5000;
 
-const server = app.listen(PORT, () => {
-  console.log(`Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
+let server;
+
+process.on('unhandledRejection', (error) => {
+  console.error(`Unhandled promise rejection: ${error.message}`);
+  if (server) {
+    server.close(() => process.exit(1));
+  } else {
+    process.exitCode = 1;
+  }
 });
 
-// Handle unhandled promise rejections
-process.on('unhandledRejection', (err, promise) => {
-  console.error(`Error: ${err.message}`);
-  // Close server & exit process
-  server.close(() => process.exit(1));
-});
+try {
+  await connectDB();
+  server = app.listen(PORT, () => {
+    console.log(`Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
+  });
+} catch (error) {
+  console.error(`Server startup failed: ${error.message}`);
+  process.exitCode = 1;
+}

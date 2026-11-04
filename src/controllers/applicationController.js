@@ -1,7 +1,18 @@
+import mongoose from 'mongoose';
 import JobApplication from '../models/JobApplication.js';
 import Job from '../models/Job.js';
 import SavedJob from '../models/SavedJob.js';
 import Resume from '../models/Resume.js';
+import { APPLICATION_STATUSES, createStageCounts } from '../utils/recruiterFeatures.js';
+
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const parsePagination = ({ page = 1, limit = 10 }) => {
+  const parsedPage = Number(page);
+  const parsedLimit = Number(limit);
+  if (!Number.isInteger(parsedPage) || parsedPage < 1) return null;
+  if (!Number.isInteger(parsedLimit) || parsedLimit < 1 || parsedLimit > 100) return null;
+  return { page: parsedPage, limit: parsedLimit };
+};
 
 // @desc    Apply to a job
 // @route   POST /api/applications
@@ -117,7 +128,11 @@ const getMyApplications = async (req, res) => {
 // @access  Private (Recruiter/Admin only)
 const getJobApplications = async (req, res) => {
   try {
-    const { status, page = 1, limit = 10 } = req.query;
+    const { status, search } = req.query;
+    const pagination = parsePagination(req.query);
+    if (!pagination) {
+      return res.status(400).json({ success: false, message: 'page must be positive and limit must be between 1 and 100' });
+    }
     
     const job = await Job.findById(req.params.jobId);
     if (!job) {
@@ -129,12 +144,28 @@ const getJobApplications = async (req, res) => {
     }
 
     const query = { jobId: req.params.jobId };
-    if (status) query.status = status;
+    if (status) {
+      if (!APPLICATION_STATUSES.includes(status)) {
+        return res.status(400).json({ success: false, message: 'Invalid application status filter' });
+      }
+      query.status = status;
+    }
+    if (typeof search === 'string' && search.trim()) {
+      if (search.trim().length > 100) {
+        return res.status(400).json({ success: false, message: 'Search text must be 100 characters or fewer' });
+      }
+      const matcher = new RegExp(escapeRegex(search.trim()), 'i');
+      query.$or = [
+        { applicantName: matcher },
+        { applicantEmail: matcher },
+        { jobTitle: matcher },
+      ];
+    }
 
     const applications = await JobApplication.find(query)
       .sort({ appliedAt: -1 })
-      .skip((page - 1) * limit)
-      .limit(parseInt(limit))
+      .skip((pagination.page - 1) * pagination.limit)
+      .limit(pagination.limit)
       .populate({
         path: 'applicantId',
         select: 'name email avatar',
@@ -150,8 +181,8 @@ const getJobApplications = async (req, res) => {
       success: true,
       count: applications.length,
       total,
-      page: parseInt(page),
-      pages: Math.ceil(total / limit),
+      page: pagination.page,
+      pages: Math.ceil(total / pagination.limit),
       applications,
     });
   } catch (error) {
@@ -165,19 +196,36 @@ const getJobApplications = async (req, res) => {
 // @access  Private (Recruiter only)
 const getRecruiterApplications = async (req, res) => {
   try {
-    const { status, page = 1, limit = 10 } = req.query;
-    
-    // Get all jobs posted by this recruiter
-    const recruiterJobs = await Job.find({ companyId: req.user.id }).select('_id');
-    const jobIds = recruiterJobs.map(job => job._id);
+    const { status, hasResume, search } = req.query;
+    const pagination = parsePagination(req.query);
+    if (!pagination) {
+      return res.status(400).json({ success: false, message: 'page must be positive and limit must be between 1 and 100' });
+    }
 
     const query = { companyId: req.user.id };
-    if (status) query.status = status;
+    if (status) {
+      if (!APPLICATION_STATUSES.includes(status)) {
+        return res.status(400).json({ success: false, message: 'Invalid application status filter' });
+      }
+      query.status = status;
+    }
+    if (hasResume === 'true') query.resumeId = { $ne: null };
+    if (typeof search === 'string' && search.trim()) {
+      if (search.trim().length > 100) {
+        return res.status(400).json({ success: false, message: 'Search text must be 100 characters or fewer' });
+      }
+      const matcher = new RegExp(escapeRegex(search.trim()), 'i');
+      query.$or = [
+        { applicantName: matcher },
+        { applicantEmail: matcher },
+        { jobTitle: matcher },
+      ];
+    }
 
     const applications = await JobApplication.find(query)
       .sort({ appliedAt: -1 })
-      .skip((page - 1) * limit)
-      .limit(parseInt(limit))
+      .skip((pagination.page - 1) * pagination.limit)
+      .limit(pagination.limit)
       .populate('jobId', 'title location jobType')
       .populate({
         path: 'applicantId',
@@ -194,13 +242,128 @@ const getRecruiterApplications = async (req, res) => {
       success: true,
       count: applications.length,
       total,
-      page: parseInt(page),
-      pages: Math.ceil(total / limit),
+      page: pagination.page,
+      pages: Math.ceil(total / pagination.limit),
       applications,
     });
   } catch (error) {
     console.error(`Get Recruiter Applications Error: ${error.message}`);
     return res.status(500).json({ success: false, message: 'Server error retrieving applications' });
+  }
+};
+
+// @route GET /api/applications/recruiter/pipeline?jobId=
+const getRecruiterPipeline = async (req, res) => {
+  try {
+    const match = req.user.role === 'admin'
+      ? {}
+      : { companyId: new mongoose.Types.ObjectId(req.user.id) };
+    if (req.query.jobId) {
+      if (!mongoose.isValidObjectId(req.query.jobId)) {
+        return res.status(400).json({ success: false, message: 'Invalid jobId' });
+      }
+      const job = await Job.findById(req.query.jobId).select('companyId');
+      if (!job) return res.status(404).json({ success: false, message: 'Job not found' });
+      if (job.companyId.toString() !== req.user.id && req.user.role !== 'admin') {
+        return res.status(403).json({ success: false, message: 'Not authorized to view this job pipeline' });
+      }
+      match.jobId = job._id;
+    }
+
+    const rows = await JobApplication.aggregate([
+      { $match: match },
+      { $group: { _id: '$status', count: { $sum: 1 } } },
+    ]);
+    const stages = createStageCounts(rows);
+    const total = await JobApplication.countDocuments(match);
+    return res.json({ success: true, stages, total });
+  } catch (error) {
+    console.error(`Get Recruiter Pipeline Error: ${error.message}`);
+    return res.status(500).json({ success: false, message: 'Server error retrieving application pipeline' });
+  }
+};
+
+// @route POST /api/applications/compare
+const compareApplications = async (req, res) => {
+  const { applicationIds } = req.body || {};
+  if (!Array.isArray(applicationIds) || applicationIds.length < 2 || applicationIds.length > 10) {
+    return res.status(400).json({ success: false, message: 'applicationIds must contain between 2 and 10 IDs' });
+  }
+  if (
+    applicationIds.some((id) => typeof id !== 'string' || !mongoose.isValidObjectId(id)) ||
+    new Set(applicationIds.map((id) => id.toLowerCase())).size !== applicationIds.length
+  ) {
+    return res.status(400).json({ success: false, message: 'applicationIds must be unique valid IDs' });
+  }
+
+  try {
+    const records = await JobApplication.find({
+      _id: { $in: applicationIds },
+      companyId: req.user.id,
+    })
+      .select('jobId jobTitle status appliedAt applicantName applicantEmail applicantPhone resumeId coverLetter expectedSalary availability')
+      .populate({
+        path: 'applicantId',
+        select: 'name email avatar',
+        populate: {
+          path: 'jobSeekerProfile',
+          select: 'headline location phone currentRole currentCompany experience skills linkedinUrl githubUrl portfolioUrl',
+        },
+      })
+      .populate('resumeId', 'title basicInfo skills experience education projects certifications')
+      .lean();
+
+    if (records.length !== applicationIds.length) {
+      return res.status(404).json({ success: false, message: 'One or more applications were not found or are not accessible' });
+    }
+
+    const byId = new Map(records.map((record) => [record._id.toString().toLowerCase(), record]));
+    const applications = applicationIds.map((id) => {
+      const record = byId.get(id.toLowerCase());
+      const profile = record.applicantId?.jobSeekerProfile || {};
+      const resume = record.resumeId;
+      return {
+        applicationId: record._id,
+        jobId: record.jobId,
+        jobTitle: record.jobTitle,
+        status: record.status,
+        appliedAt: record.appliedAt,
+        coverLetter: record.coverLetter || '',
+        expectedSalary: record.expectedSalary || 0,
+        availability: record.availability,
+        applicant: {
+          id: record.applicantId?._id || null,
+          name: record.applicantId?.name || record.applicantName,
+          email: record.applicantId?.email || record.applicantEmail,
+          avatar: record.applicantId?.avatar || '',
+          phone: profile.phone || record.applicantPhone || '',
+          headline: profile.headline || '',
+          location: profile.location || '',
+          currentRole: profile.currentRole || '',
+          currentCompany: profile.currentCompany || '',
+          experience: profile.experience || '',
+          skills: profile.skills || [],
+          linkedinUrl: profile.linkedinUrl || '',
+          githubUrl: profile.githubUrl || '',
+          portfolioUrl: profile.portfolioUrl || '',
+        },
+        resume: resume ? {
+          id: resume._id,
+          title: resume.title,
+          basicInfo: resume.basicInfo,
+          skills: resume.skills || [],
+          experience: resume.experience || [],
+          education: resume.education || [],
+          projects: resume.projects || [],
+          certifications: resume.certifications || [],
+        } : null,
+      };
+    });
+
+    return res.json({ success: true, applications });
+  } catch (error) {
+    console.error(`Compare Applications Error: ${error.message}`);
+    return res.status(500).json({ success: false, message: 'Server error comparing applications' });
   }
 };
 
@@ -213,6 +376,9 @@ const updateApplicationStatus = async (req, res) => {
 
     if (!status) {
       return res.status(400).json({ success: false, message: 'Status is required' });
+    }
+    if (!APPLICATION_STATUSES.includes(status)) {
+      return res.status(400).json({ success: false, message: 'Invalid application status' });
     }
 
     const application = await JobApplication.findById(req.params.id);
@@ -383,6 +549,8 @@ export {
   getMyApplications,
   getJobApplications,
   getRecruiterApplications,
+  getRecruiterPipeline,
+  compareApplications,
   updateApplicationStatus,
   withdrawApplication,
   saveJob,

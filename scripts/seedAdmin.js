@@ -1,13 +1,5 @@
 import mongoose from 'mongoose';
-import dotenv from 'dotenv';
-import { fileURLToPath } from 'url';
-import { dirname, join } from 'path';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-
-// Load env from backend root
-dotenv.config({ path: join(__dirname, '..', '.env') });
+import '../src/config/loadEnv.js';
 
 // Import User model
 const User = (await import('../src/models/User.js')).default;

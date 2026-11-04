@@ -61,4 +61,22 @@ const sendWelcomeEmail = async (email, name, role) => {
   }
 };
 
-export { generateOTP, sendOTPEmail, sendWelcomeEmail, transporter };
+const sendRecruiterEmail = async ({ to, subject, body }) => {
+  if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
+    return { success: false };
+  }
+  try {
+    const info = await transporter.sendMail({
+      from: process.env.SMTP_USER,
+      to,
+      subject,
+      text: body,
+    });
+    return { success: true, messageId: info.messageId };
+  } catch (error) {
+    console.error(`Recruiter email delivery failed: ${error.message}`);
+    return { success: false };
+  }
+};
+
+export { generateOTP, sendOTPEmail, sendWelcomeEmail, sendRecruiterEmail, transporter };

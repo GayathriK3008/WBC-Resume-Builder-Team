@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import './src/config/loadEnv.js';
 import mongoose from 'mongoose';
 import User from './src/models/User.js';
 import Resume from './src/models/Resume.js';

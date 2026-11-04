@@ -17,7 +17,6 @@ if (apiKey) {
 } else {
   console.warn('GEMINI_API_KEY not found in env. Initializing with offline Mock AI service.');
 }
-console.log('modal', aiModel);
 
 /**
  * Generate a professional summary using Gemini or mock template

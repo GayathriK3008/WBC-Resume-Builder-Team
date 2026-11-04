@@ -1,6 +1,22 @@
+import mongoose from 'mongoose';
 import Job from '../models/Job.js';
 import JobApplication from '../models/JobApplication.js';
 import RecruiterProfile from '../models/RecruiterProfile.js';
+import {
+  calculateApplicationRate,
+  calculateSkillMatch,
+  createStageCounts,
+  getJobRecommendation,
+} from '../utils/recruiterFeatures.js';
+
+const parsePagination = (query) => {
+  const page = Number(query.page ?? 1);
+  const limit = Number(query.limit ?? 10);
+  if (!Number.isInteger(page) || page < 1 || !Number.isInteger(limit) || limit < 1 || limit > 100) {
+    return null;
+  }
+  return { page, limit };
+};
 
 // @desc    Create a new job posting
 // @route   POST /api/jobs
@@ -10,11 +26,15 @@ const createJob = async (req, res) => {
     const {
       title, description, requirements, responsibilities, benefits,
       location, jobType, salaryRange, experienceLevel, skills,
-      industry, applicationDeadline, companyLogo, companyWebsite
+      industry, applicationDeadline, companyLogo, companyWebsite, status = 'active'
     } = req.body;
 
-    if (!title || !description || !requirements || !location) {
+    if (!title || !description || !requirements || !responsibilities || !location) {
       return res.status(400).json({ success: false, message: 'Missing required fields' });
+    }
+
+    if (!['draft', 'active'].includes(status)) {
+      return res.status(400).json({ success: false, message: 'Job status must be draft or active' });
     }
 
     const user = req.user;
@@ -39,7 +59,8 @@ const createJob = async (req, res) => {
       companyLogo: companyLogo || user.avatar || '',
       companyWebsite: companyWebsite || user.recruiterProfile?.companyId?.website || '',
       applicationDeadline,
-      status: 'active',
+      status,
+      isActive: status === 'active',
     });
 
     return res.status(201).json({ success: true, job });
@@ -179,6 +200,10 @@ const updateJob = async (req, res) => {
       }
     });
 
+    if (req.body.status !== undefined && req.body.isActive === undefined) {
+      job.isActive = req.body.status === 'active';
+    }
+
     await job.save();
 
     return res.json({ success: true, message: 'Job updated successfully', job });
@@ -240,6 +265,182 @@ const getMyJobs = async (req, res) => {
   } catch (error) {
     console.error(`Get My Jobs Error: ${error.message}`);
     return res.status(500).json({ success: false, message: 'Server error retrieving your jobs' });
+  }
+};
+
+// @route GET /api/jobs/recruiter/insights
+const getRecruiterInsights = async (req, res) => {
+  try {
+    const jobs = await Job.find({ companyId: req.user.id })
+      .select('title views status createdAt')
+      .sort({ createdAt: -1 })
+      .lean();
+    const jobIds = jobs.map((job) => job._id);
+    const applicationRows = jobIds.length
+      ? await JobApplication.aggregate([
+        { $match: { companyId: new mongoose.Types.ObjectId(req.user.id), jobId: { $in: jobIds } } },
+        { $group: { _id: '$jobId', count: { $sum: 1 } } },
+      ])
+      : [];
+    const applicationCounts = new Map(applicationRows.map((row) => [row._id.toString(), row.count]));
+    const jobInsights = jobs.map((job) => {
+      const applicationsCount = applicationCounts.get(job._id.toString()) || 0;
+      const views = Number(job.views) || 0;
+      return {
+        jobId: job._id,
+        title: job.title,
+        status: job.status,
+        views,
+        applicationsCount,
+        applicationRate: calculateApplicationRate(views, applicationsCount),
+      };
+    });
+    const views = jobInsights.reduce((sum, item) => sum + item.views, 0);
+    const applicationsCount = jobInsights.reduce((sum, item) => sum + item.applicationsCount, 0);
+    const applicationRate = calculateApplicationRate(views, applicationsCount);
+    return res.json({
+      success: true,
+      insights: {
+        jobsCount: jobs.length,
+        views,
+        applicationsCount,
+        applicationRate,
+        jobs: jobInsights,
+        recommendation: jobs.length
+          ? getJobRecommendation({ views, applicationsCount, applicationRate })
+          : 'Create a job posting to start tracking recruiter performance.',
+      },
+    });
+  } catch (error) {
+    console.error(`Get Recruiter Insights Error: ${error.message}`);
+    return res.status(500).json({ success: false, message: 'Server error retrieving recruiter insights' });
+  }
+};
+
+// @route GET /api/jobs/:id/insights
+const getJobInsights = async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ success: false, message: 'Invalid job ID' });
+  }
+  try {
+    const job = await Job.findById(req.params.id).select('companyId views');
+    if (!job) return res.status(404).json({ success: false, message: 'Job not found' });
+    if (job.companyId.toString() !== req.user.id && req.user.role !== 'admin') {
+      return res.status(403).json({ success: false, message: 'Not authorized to view these insights' });
+    }
+
+    const rows = await JobApplication.aggregate([
+      { $match: { jobId: job._id, companyId: job.companyId } },
+      { $group: { _id: '$status', count: { $sum: 1 } } },
+    ]);
+    const stages = createStageCounts(rows);
+    const applicationsCount = await JobApplication.countDocuments({
+      jobId: job._id,
+      companyId: job.companyId,
+    });
+    const views = Number(job.views) || 0;
+    const applicationRate = calculateApplicationRate(views, applicationsCount);
+    return res.json({
+      success: true,
+      insights: {
+        views,
+        applicationsCount,
+        applicationRate,
+        stages,
+        recommendation: getJobRecommendation({ views, applicationsCount, applicationRate }),
+      },
+    });
+  } catch (error) {
+    console.error(`Get Job Insights Error: ${error.message}`);
+    return res.status(500).json({ success: false, message: 'Server error retrieving job insights' });
+  }
+};
+
+// @route GET /api/jobs/:id/matches?page=&limit=
+const getJobMatches = async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ success: false, message: 'Invalid job ID' });
+  }
+  const pagination = parsePagination(req.query);
+  if (!pagination) {
+    return res.status(400).json({ success: false, message: 'page must be positive and limit must be between 1 and 100' });
+  }
+
+  try {
+    const job = await Job.findById(req.params.id).select('companyId skills');
+    if (!job) return res.status(404).json({ success: false, message: 'Job not found' });
+    if (job.companyId.toString() !== req.user.id && req.user.role !== 'admin') {
+      return res.status(403).json({ success: false, message: 'Not authorized to view candidate matches' });
+    }
+
+    const applications = await JobApplication.find({ jobId: job._id, companyId: job.companyId })
+      .select('jobId jobTitle status appliedAt applicantName applicantEmail applicantPhone resumeId coverLetter')
+      .populate({
+        path: 'applicantId',
+        select: 'name email avatar',
+        populate: { path: 'jobSeekerProfile', select: 'headline location phone currentRole currentCompany experience skills' },
+      })
+      .populate('resumeId', 'title basicInfo skills experience education')
+      .lean();
+
+    const matches = applications.map((record) => {
+      const profile = record.applicantId?.jobSeekerProfile || {};
+      const resume = record.resumeId || null;
+      const { score, matchedSkills, missingSkills } = calculateSkillMatch(job.skills, [
+        ...(profile.skills || []),
+        ...(resume?.skills || []),
+      ]);
+      return {
+        applicationId: record._id,
+        score,
+        matchedSkills,
+        missingSkills,
+        application: {
+          jobId: record.jobId,
+          jobTitle: record.jobTitle,
+          status: record.status,
+          appliedAt: record.appliedAt,
+          applicant: {
+            id: record.applicantId?._id || null,
+            name: record.applicantId?.name || record.applicantName,
+            email: record.applicantId?.email || record.applicantEmail,
+            avatar: record.applicantId?.avatar || '',
+            phone: profile.phone || record.applicantPhone || '',
+            headline: profile.headline || '',
+            location: profile.location || '',
+            currentRole: profile.currentRole || '',
+            currentCompany: profile.currentCompany || '',
+            experience: profile.experience || '',
+            skills: profile.skills || [],
+          },
+          resume: resume ? {
+            id: resume._id,
+            title: resume.title,
+            basicInfo: resume.basicInfo,
+            skills: resume.skills || [],
+            experience: resume.experience || [],
+            education: resume.education || [],
+          } : null,
+          coverLetter: record.coverLetter || '',
+        },
+        _sortDate: record.appliedAt ? new Date(record.appliedAt).getTime() : 0,
+      };
+    }).sort((left, right) => right.score - left.score || right._sortDate - left._sortDate);
+    const total = matches.length;
+    const pageMatches = matches
+      .slice((pagination.page - 1) * pagination.limit, pagination.page * pagination.limit)
+      .map(({ _sortDate, ...match }) => match);
+    return res.json({
+      success: true,
+      matches: pageMatches,
+      total,
+      page: pagination.page,
+      limit: pagination.limit,
+      pages: Math.ceil(total / pagination.limit),
+    });
+  } catch (error) {
+    console.error(`Get Job Matches Error: ${error.message}`);
+    return res.status(500).json({ success: false, message: 'Server error retrieving candidate matches' });
   }
 };
 
@@ -312,6 +513,9 @@ export {
   updateJob,
   deleteJob,
   getMyJobs,
+  getRecruiterInsights,
+  getJobInsights,
+  getJobMatches,
   getFeaturedJobs,
   getSimilarJobs,
 };

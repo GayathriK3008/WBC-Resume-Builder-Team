@@ -95,6 +95,8 @@ jobApplicationSchema.index({ jobId: 1 });
 jobApplicationSchema.index({ companyId: 1 });
 jobApplicationSchema.index({ status: 1 });
 jobApplicationSchema.index({ appliedAt: -1 });
+jobApplicationSchema.index({ jobId: 1, appliedAt: -1 });
+jobApplicationSchema.index({ companyId: 1, appliedAt: -1 });
 jobApplicationSchema.index({ applicantId: 1, jobId: 1 }, { unique: true }); // Prevent duplicate applications
 
 const JobApplication = mongoose.model('JobApplication', jobApplicationSchema);
