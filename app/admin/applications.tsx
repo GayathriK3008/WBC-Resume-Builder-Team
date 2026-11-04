@@ -15,7 +15,7 @@ function useTheme() {
   return Colors[colorScheme];
 }
 
-const statusConfig = {
+const statusConfig: Record<string, { color: string; icon: any; label: string }> = {
   pending: { color: '#f59e0b', icon: Calendar, label: 'Pending' },
   reviewed: { color: '#3b82f6', icon: FileText, label: 'Reviewed' },
   shortlisted: { color: '#10b981', icon: CheckCircle, label: 'Shortlisted' },
@@ -33,7 +33,7 @@ export default function AdminApplicationsScreen() {
   const { user } = useAuthStore();
   const { canManagePlatform } = usePermissions();
 
-  const [applications, setApplications] = useState([]);
+  const [applications, setApplications] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [statusFilter, setStatusFilter] = useState('all');
 

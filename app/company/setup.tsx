@@ -86,6 +86,15 @@ export default function CompanySetupScreen() {
     department: '',
   });
 
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+
+    router.replace('/(tabs)/profile');
+  };
+
   useEffect(() => {
     if (isEditing) {
       loadExistingCompany();
@@ -181,7 +190,7 @@ export default function CompanySetupScreen() {
           text: 'OK',
           onPress: () => {
             if (isEditing) {
-              router.back();
+              handleBack();
             } else {
               router.replace('/recruiter-pending');
             }
@@ -202,7 +211,12 @@ export default function CompanySetupScreen() {
     return (
       <View style={s.container}>
         <View style={s.headerBar}>
-          <TouchableOpacity style={s.backBtn} onPress={() => router.back()}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+            style={s.backBtn}
+            onPress={handleBack}
+          >
             <ChevronLeft size={22} color={colors.textPrimary} />
           </TouchableOpacity>
           <Text style={s.headerTitle}>Company Setup</Text>
@@ -221,7 +235,12 @@ export default function CompanySetupScreen() {
       keyboardVerticalOffset={Platform.OS === 'ios' ? 88 : 0}
     >
       <View style={s.headerBar}>
-        <TouchableOpacity style={s.backBtn} onPress={() => router.back()}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+          style={s.backBtn}
+          onPress={handleBack}
+        >
           <ChevronLeft size={22} color={colors.textPrimary} />
         </TouchableOpacity>
         <Text style={s.headerTitle}>{isEditing ? 'Edit Company' : 'Company Setup'}</Text>

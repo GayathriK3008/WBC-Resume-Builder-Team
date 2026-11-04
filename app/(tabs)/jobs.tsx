@@ -47,7 +47,7 @@ export default function JobsScreen() {
     });
   };
 
-  const handleSaveJob = async (jobId) => {
+  const handleSaveJob = async (jobId: string) => {
     const result = await saveJob(jobId);
     if (result.success) {
       showAlert('Success', result.saved ? 'Job saved successfully' : 'Job removed from saved');
@@ -56,11 +56,11 @@ export default function JobsScreen() {
     }
   };
 
-  const isJobSaved = (jobId) => {
-    return savedJobs.some(sj => sj.jobId === jobId);
+  const isJobSaved = (jobId: string) => {
+    return savedJobs.some((sj: any) => sj.jobId === jobId);
   };
 
-  const isJobApplied = (jobId) => {
+  const isJobApplied = (jobId: string) => {
     return appliedJobIds.includes(jobId);
   };
 
@@ -404,7 +404,7 @@ export default function JobsScreen() {
           <Text style={s.sectionTitle}>Featured Jobs</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.featuredScroll}>
             <View style={s.featuredRow}>
-              {featuredJobs.map(job => (
+              {featuredJobs.map((job: any) => (
                 <TouchableOpacity
                   key={job._id}
                   style={s.featuredCard}
@@ -446,7 +446,7 @@ export default function JobsScreen() {
           <Text style={s.emptySubtitle}>Try adjusting your search criteria or filters</Text>
         </View>
       ) : (
-        jobs.map(job => (
+        jobs.map((job: any) => (
           <TouchableOpacity
             key={job._id}
             style={s.jobCard}

@@ -17,7 +17,7 @@ export default function VersionHistoryScreen() {
     }
   }, [id]);
 
-  const handleRestore = (versionId, timestamp) => {
+  const handleRestore = (versionId: string, timestamp: string | number | Date) => {
     const timeStr = new Date(timestamp).toLocaleString();
     showAlert(
       'Restore Version',
@@ -44,7 +44,7 @@ export default function VersionHistoryScreen() {
     );
   };
 
-  const renderVersionItem = ({ item, index }) => {
+  const renderVersionItem = ({ item, index }: { item: any; index: number }) => {
     const date = new Date(item.timestamp);
     const timeLabel = date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -103,7 +103,7 @@ export default function VersionHistoryScreen() {
       ) : (
         <FlatList
           data={versions}
-          keyExtractor={(item) => item._id}
+          keyExtractor={(item: any) => item._id}
           renderItem={renderVersionItem}
           contentContainerStyle={styles.listContainer}
         />

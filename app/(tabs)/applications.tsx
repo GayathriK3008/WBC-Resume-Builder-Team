@@ -14,7 +14,7 @@ function useTheme() {
   return Colors[colorScheme];
 }
 
-const statusConfig = {
+const statusConfig: Record<string, { color: string; icon: any; label: string }> = {
   pending: { color: '#f59e0b', icon: AlertCircle, label: 'Pending' },
   reviewed: { color: '#3b82f6', icon: FileText, label: 'Reviewed' },
   shortlisted: { color: '#10b981', icon: CheckCircle, label: 'Shortlisted' },
@@ -42,7 +42,7 @@ export default function ApplicationsScreen() {
     }, [selectedStatus])
   );
 
-  const handleWithdraw = (applicationId, jobTitle) => {
+  const handleWithdraw = (applicationId: string, jobTitle: string) => {
     showAlert('Withdraw Application', `Are you sure you want to withdraw your application for "${jobTitle}"?`, [
       { text: 'Cancel', style: 'cancel' },
       {
@@ -266,7 +266,7 @@ export default function ApplicationsScreen() {
           </Text>
         </View>
       ) : (
-        myApplications.map(application => {
+        myApplications.map((application: any) => {
           const statusInfo = statusConfig[application.status] || statusConfig.pending;
           const StatusIcon = statusInfo.icon;
 

@@ -327,7 +327,7 @@ export default function RegisterScreen() {
                   name="name"
                 />
               </View>
-              {errors.name && (
+              {errors.name && typeof errors.name.message === 'string' && (
                 <Text style={s.errorText}>{errors.name.message}</Text>
               )}
 
@@ -360,7 +360,7 @@ export default function RegisterScreen() {
                   name="email"
                 />
               </View>
-              {errors.email && (
+              {errors.email && typeof errors.email.message === 'string' && (
                 <Text style={s.errorText}>{errors.email.message}</Text>
               )}
 

@@ -5,7 +5,8 @@ import { useAuthStore } from '../../src/store/useAuthStore';
 import { useResumeStore } from '../../src/store/useResumeStore';
 import { useJobStore } from '../../src/store/useJobStore';
 import { useRecruiterStore } from '../../src/store/useRecruiterStore';
-import { Plus, FileText, Award, TrendingUp, LogOut, User, Briefcase, Users, Eye, ArrowRight, CheckSquare } from 'lucide-react-native';
+import api from '../../src/services/api';
+import { Plus, FileText, Award, TrendingUp, LogOut, User, Briefcase, Users, Eye, ArrowRight, CheckSquare, BarChart3 } from 'lucide-react-native';
 import { useColorScheme } from '@/components/useColorScheme';
 import Colors from '@/constants/Colors';
 import { useAlert } from '@/src/hooks/useAlert';
@@ -19,10 +20,13 @@ export default function HomeScreen() {
   const router = useRouter();
   const theme = useTheme();
   const { showAlert } = useAlert();
-  const { user, logout } = useAuthStore();
+  const { user, token, logout, setAuthData } = useAuthStore();
   const { resumes, fetchMyResumes, loading } = useResumeStore();
   const { featuredJobs, getFeaturedJobs } = useJobStore();
   const { myJobs, getMyJobs } = useRecruiterStore();
+  const [recruiterPipeline, setRecruiterPipeline] = React.useState<Record<string, number>>({});
+  const [recentApplicants, setRecentApplicants] = React.useState<any[]>([]);
+  const [recruiterDashboardError, setRecruiterDashboardError] = React.useState<string | null>(null);
 
   const isJobSeeker = user?.role === 'job_seeker';
   const isRecruiter = user?.role === 'recruiter';
@@ -111,6 +115,89 @@ export default function HomeScreen() {
       paddingHorizontal: 24,
       gap: 12,
       marginBottom: 24,
+    },
+    pipelinePanel: {
+      marginHorizontal: 24,
+      marginBottom: 24,
+      padding: 16,
+      borderRadius: 16,
+      backgroundColor: theme.cardBg,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    pipelineTitle: {
+      color: theme.textPrimary,
+      fontSize: 16,
+      fontWeight: '700',
+      marginBottom: 12,
+    },
+    pipelineStages: {
+      flexDirection: 'row',
+      gap: 8,
+    },
+    pipelineStage: {
+      width: 104,
+      paddingVertical: 10,
+      paddingHorizontal: 12,
+      borderRadius: 10,
+      backgroundColor: theme.surfaceLight,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    pipelineStageCount: {
+      color: theme.textPrimary,
+      fontSize: 16,
+      fontWeight: '800',
+    },
+    pipelineStageLabel: {
+      color: theme.textMuted,
+      fontSize: 11,
+      marginTop: 2,
+    },
+    dashboardError: {
+      color: theme.error,
+      fontSize: 12,
+      marginTop: 10,
+    },
+    applicantRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      backgroundColor: theme.cardBg,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      borderRadius: 12,
+      padding: 14,
+      marginBottom: 10,
+    },
+    applicantDetails: {
+      flex: 1,
+      marginRight: 12,
+    },
+    applicantName: {
+      color: theme.textPrimary,
+      fontWeight: '700',
+      fontSize: 14,
+    },
+    applicantJob: {
+      color: theme.textMuted,
+      fontSize: 12,
+      marginTop: 3,
+    },
+    applicantStatus: {
+      color: theme.secondary,
+      fontSize: 11,
+      fontWeight: '700',
+    },
+    applicantStatusPill: {
+      paddingHorizontal: 9,
+      paddingVertical: 6,
+      borderRadius: 12,
+    },
+    applicantAppliedDate: {
+      color: theme.textMuted,
+      fontSize: 10,
+      marginTop: 3,
     },
     statCard: {
       flex: 1,
@@ -269,11 +356,45 @@ export default function HomeScreen() {
       if (isJobSeeker) {
         getFeaturedJobs();
       } else if (isRecruiter) {
-        getMyJobs();
-      } else {
+        if (token) {
+          api.get('/api/auth/me')
+            .then(async (response) => {
+              const refreshedUser = response.data?.user;
+              if (!refreshedUser) {
+                throw new Error('The account response did not include a user.');
+              }
+              await setAuthData(token, refreshedUser);
+              if (refreshedUser.isRecruiterApproved === true) {
+                await getMyJobs();
+                try {
+                  const [pipelineResponse, applicationsResponse] = await Promise.all([
+                    api.get('/api/applications/recruiter/pipeline'),
+                    api.get('/api/applications/recruiter', { params: { page: 1, limit: 3 } }),
+                  ]);
+                  setRecruiterPipeline({
+                    ...(pipelineResponse.data?.stages || {}),
+                    total: pipelineResponse.data?.total || 0,
+                  });
+                  setRecentApplicants(applicationsResponse.data?.applications || []);
+                  setRecruiterDashboardError(null);
+                } catch (error) {
+                  console.error('Failed to load recruiter dashboard application data:', error);
+                  setRecruiterDashboardError('Application tracking data is temporarily unavailable.');
+                }
+              }
+            })
+            .catch((error) => {
+              console.error('Failed to refresh recruiter account before navigation:', error);
+              showAlert(
+                'Unable to refresh recruiter access',
+                'Your dashboard is using saved account information. Please check your connection and try again.'
+              );
+            });
+        }
+      } else if (isAdmin) {
         fetchMyResumes();
       }
-    }, [isJobSeeker, isRecruiter, isAdmin])
+    }, [isJobSeeker, isRecruiter, isAdmin, token, setAuthData, getMyJobs, showAlert])
   );
 
   const handleLogout = () => {
@@ -346,7 +467,18 @@ export default function HomeScreen() {
   // Recruiter Content
   if (isRecruiter) {
     const activeJobs = myJobs?.filter((j: any) => j.status === 'active')?.length || 0;
-    const totalApplications = myJobs?.reduce((sum: number, job: any) => sum + (job.applicationsCount || 0), 0) || 0;
+    const totalApplications = recruiterPipeline.total
+      ?? myJobs?.reduce((sum: number, job: any) => sum + (job.applicationsCount || 0), 0)
+      ?? 0;
+    const stageCards = [
+      { key: 'pending', label: 'New', value: recruiterPipeline.pending || 0 },
+      { key: 'reviewed', label: 'Under review', value: recruiterPipeline.reviewed || 0 },
+      { key: 'shortlisted', label: 'Shortlisted', value: recruiterPipeline.shortlisted || 0 },
+      { key: 'interview', label: 'Interview', value: recruiterPipeline.interview || 0 },
+      { key: 'offered', label: 'Selected', value: recruiterPipeline.offered || 0 },
+      { key: 'hired', label: 'Hired', value: recruiterPipeline.hired || 0 },
+      { key: 'rejected', label: 'Rejected', value: recruiterPipeline.rejected || 0 },
+    ];
 
     return (
       <ScrollView style={s.container} contentContainerStyle={s.scrollContent}>
@@ -368,6 +500,30 @@ export default function HomeScreen() {
           </View>
         </View>
 
+        <View style={s.pipelinePanel}>
+          <Text style={s.pipelineTitle}>Hiring pipeline</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <View style={s.pipelineStages}>
+            {stageCards.map((stage) => (
+              <TouchableOpacity
+                key={stage.key}
+                style={s.pipelineStage}
+                accessibilityRole="button"
+                accessibilityLabel={`View ${stage.value} ${stage.label} applications`}
+                onPress={() => router.push({
+                  pathname: '/(tabs)/recruiter-applications',
+                  params: { status: stage.key },
+                })}
+              >
+                <Text style={s.pipelineStageCount}>{stage.value}</Text>
+                <Text style={s.pipelineStageLabel}>{stage.label}</Text>
+              </TouchableOpacity>
+            ))}
+            </View>
+          </ScrollView>
+          {recruiterDashboardError ? <Text style={s.dashboardError}>{recruiterDashboardError}</Text> : null}
+        </View>
+
         <View style={s.section}>
           <View style={s.sectionHeader}>
             <Text style={s.sectionTitle}>Recent Jobs</Text>
@@ -377,7 +533,16 @@ export default function HomeScreen() {
           </View>
 
           {myJobs?.slice(0, 3).map((job: any) => (
-            <TouchableOpacity key={job._id} style={s.jobCard} onPress={() => router.push('/(tabs)/recruiter-jobs')}>
+            <TouchableOpacity
+              key={job._id}
+              style={s.jobCard}
+              accessibilityRole="button"
+              accessibilityLabel={`View applications for ${job.title}`}
+              onPress={() => router.push({
+                pathname: '/(tabs)/recruiter-applications',
+                params: { jobId: job._id },
+              })}
+            >
               <View style={s.jobCardHeader}>
                 <Text style={s.jobTitle} numberOfLines={1}>{job.title}</Text>
                 <Text style={s.companyName}>{job.companyName}</Text>
@@ -394,6 +559,82 @@ export default function HomeScreen() {
               </View>
             </TouchableOpacity>
           ))}
+          {!myJobs?.length ? (
+            <View style={s.emptyContainer}>
+              <Briefcase size={30} color={theme.textMuted} style={s.emptyIcon} />
+              <Text style={s.emptyTitle}>No job postings yet</Text>
+              <Text style={s.emptySubtitle}>Create your first role to start building a candidate pipeline.</Text>
+              <TouchableOpacity style={s.createBtn} onPress={() => router.push('/jobs/create')}>
+                <Plus size={16} color="#fff" />
+                <Text style={[s.createBtnText, { marginLeft: 8 }]}>Post a job</Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
+        </View>
+
+        <View style={s.section}>
+          <View style={s.sectionHeader}>
+            <Text style={s.sectionTitle}>Recent Applicants</Text>
+            <TouchableOpacity onPress={() => router.push('/(tabs)/recruiter-applications')}>
+              <Text style={s.seeAllButton}>See All</Text>
+            </TouchableOpacity>
+          </View>
+          {recentApplicants.length ? recentApplicants.map((application: any) => {
+            const applicantName = application.applicantName || application.applicantId?.name || 'Applicant';
+            const jobTitle = application.jobTitle || application.jobId?.title || 'Job posting';
+            const statusKey = String(application.status || 'pending').toLowerCase();
+            const statusLabels: Record<string, string> = {
+              pending: 'Pending',
+              reviewed: 'Under Review',
+              shortlisted: 'Shortlisted',
+              interview: 'Interview Scheduled',
+              offered: 'Selected',
+              hired: 'Hired',
+              rejected: 'Rejected',
+              withdrawn: 'Withdrawn',
+            };
+            const status = statusLabels[statusKey] || statusKey;
+            const appliedAt = application.appliedAt ? new Date(application.appliedAt) : null;
+            const appliedDate = appliedAt && !Number.isNaN(appliedAt.getTime())
+              ? `Applied ${appliedAt.toLocaleDateString()}`
+              : 'Application date unavailable';
+            const statusColor: Record<string, string> = {
+              pending: '#f59e0b',
+              reviewed: '#3b82f6',
+              shortlisted: '#10b981',
+              interview: '#8b5cf6',
+              offered: '#10b981',
+              hired: '#10b981',
+              rejected: '#ef4444',
+            };
+            const statusTone = statusColor[statusKey] || theme.textMuted;
+            const jobId = typeof application.jobId === 'string' ? application.jobId : application.jobId?._id;
+            return (
+              <TouchableOpacity
+                key={application._id}
+                style={s.applicantRow}
+                accessibilityRole="button"
+                accessibilityLabel={`${applicantName}, ${status}, for ${jobTitle}`}
+                onPress={() => router.push({
+                  pathname: '/(tabs)/recruiter-applications',
+                  ...(jobId ? { params: { jobId } } : {}),
+                })}
+              >
+                <View style={s.applicantDetails}>
+                  <Text style={s.applicantName} numberOfLines={1}>{applicantName}</Text>
+                  <Text style={s.applicantJob} numberOfLines={1}>{jobTitle}</Text>
+                  <Text style={s.applicantAppliedDate}>{appliedDate}</Text>
+                </View>
+                <View style={[s.applicantStatusPill, { backgroundColor: `${statusTone}20` }]}>
+                  <Text style={[s.applicantStatus, { color: statusTone }]}>{status}</Text>
+                </View>
+              </TouchableOpacity>
+            );
+          }) : (
+            <Text style={s.applicantJob}>
+              {recruiterDashboardError ? 'Refresh the dashboard to try again.' : 'New applications will appear here.'}
+            </Text>
+          )}
         </View>
 
         <View style={s.section}>
@@ -411,6 +652,14 @@ export default function HomeScreen() {
             <View style={s.actionCardContent}>
               <Text style={s.actionCardTitle}>View Candidates</Text>
               <Text style={s.actionCardSubtitle}>Review all applications</Text>
+            </View>
+            <ArrowRight size={20} color={theme.textSecondary} />
+          </TouchableOpacity>
+          <TouchableOpacity style={s.actionCard} onPress={() => router.push('/recruiter-insights')}>
+            <BarChart3 size={24} color={theme.secondary} />
+            <View style={s.actionCardContent}>
+              <Text style={s.actionCardTitle}>Hiring Insights</Text>
+              <Text style={s.actionCardSubtitle}>Track pipeline and job performance</Text>
             </View>
             <ArrowRight size={20} color={theme.textSecondary} />
           </TouchableOpacity>

@@ -20,11 +20,12 @@ export default function JobDetailsScreen() {
   const theme = useTheme();
   const { showAlert } = useAlert();
   const { id } = useLocalSearchParams();
+  const jobId = Array.isArray(id) ? id[0] : id;
   const { user } = useAuthStore();
   const { currentJob, getJobById, getSimilarJobs, applyToJob, saveJob, appliedJobIds, fetchAppliedJobIds, loading } = useJobStore();
   const { resumes, fetchMyResumes } = useResumeStore();
 
-  const [similarJobs, setSimilarJobs] = useState([]);
+  const [similarJobs, setSimilarJobs] = useState<any[]>([]);
   const [isSaved, setIsSaved] = useState(false);
   const [showApplyModal, setShowApplyModal] = useState(false);
   const [selectedResume, setSelectedResume] = useState('');
@@ -32,13 +33,13 @@ export default function JobDetailsScreen() {
   const [applying, setApplying] = useState(false);
 
   useEffect(() => {
-    if (id) {
-      loadJobDetails(id);
+    if (jobId) {
+      loadJobDetails(jobId);
       if (user?.role === 'job_seeker') {
         fetchAppliedJobIds();
       }
     }
-  }, [id]);
+  }, [jobId]);
 
   useEffect(() => {
     if (showApplyModal && user?.role === 'job_seeker') {
@@ -46,7 +47,7 @@ export default function JobDetailsScreen() {
     }
   }, [showApplyModal]);
 
-  const loadJobDetails = async (jobId) => {
+  const loadJobDetails = async (jobId: string) => {
     const result = await getJobById(jobId);
     if (result.success) {
       const similarResult = await getSimilarJobs(jobId);
@@ -64,7 +65,7 @@ export default function JobDetailsScreen() {
 
     setApplying(true);
     const result = await applyToJob({
-      jobId: id,
+      jobId: jobId,
       resumeId: selectedResume,
       coverLetter,
     });
@@ -82,7 +83,7 @@ export default function JobDetailsScreen() {
   };
 
   const handleSaveJob = async () => {
-    const result = await saveJob(id);
+    const result = await saveJob(jobId);
     if (result.success) {
       setIsSaved(result.saved);
       showAlert('Success', result.saved ? 'Job saved successfully' : 'Job removed from saved');
@@ -94,7 +95,7 @@ export default function JobDetailsScreen() {
   const recruiterName = currentJob?.companyId?.name || currentJob?.companyName || 'Unknown';
   const recruiterAvatar = currentJob?.companyId?.avatar;
   const recruiterProfile = currentJob?.companyId?.recruiterProfile;
-  const alreadyApplied = appliedJobIds.includes(id);
+  const alreadyApplied = appliedJobIds.includes(jobId || '');
 
   const s = StyleSheet.create({
     container: {
@@ -602,7 +603,7 @@ export default function JobDetailsScreen() {
           <View style={s.section}>
             <Text style={s.sectionTitle}>Required Skills</Text>
             <View style={s.skillsSection}>
-              {currentJob.skills.map((skill, index) => (
+              {currentJob.skills.map((skill: any, index: number) => (
                 <View key={index} style={s.skillTag}>
                   <Text style={s.skillText}>{skill}</Text>
                 </View>
@@ -615,7 +616,7 @@ export default function JobDetailsScreen() {
         {similarJobs.length > 0 && (
           <View style={s.similarSection}>
             <Text style={s.sectionTitle}>Similar Jobs</Text>
-            {similarJobs.map(job => (
+            {similarJobs.map((job: any) => (
               <TouchableOpacity
                 key={job._id}
                 style={s.similarCard}
@@ -692,7 +693,7 @@ export default function JobDetailsScreen() {
                     </TouchableOpacity>
                   </View>
                 ) : (
-                  resumes.map((resume) => (
+                  resumes.map((resume: any) => (
                     <TouchableOpacity
                       key={resume._id}
                       style={[s.resumeCard, selectedResume === resume._id && s.resumeCardSelected]}

@@ -30,7 +30,7 @@ export default function AdminDashboardScreen() {
     activeJobs: 0,
     pendingRecruiters: 0,
   });
-  const [recentActivity, setRecentActivity] = useState({
+  const [recentActivity, setRecentActivity] = useState<{ recentJobs: any[]; recentApplications: any[] }>({
     recentJobs: [],
     recentApplications: [],
   });
@@ -264,7 +264,7 @@ export default function AdminDashboardScreen() {
     },
   });
 
-  const StatCard = ({ icon: Icon, color, label, value }) => (
+  const StatCard = ({ icon: Icon, color, label, value }: { icon: any; color: string; label: string; value: string | number }) => (
     <View style={s.statCard}>
       <View style={[s.statIcon, { backgroundColor: color + '20' }]}>
         <Icon size={20} color={color} />
@@ -354,7 +354,7 @@ export default function AdminDashboardScreen() {
             <Text style={s.seeAllButton}>See All</Text>
           </TouchableOpacity>
         </View>
-        {recentActivity.recentJobs.slice(0, 3).map(job => (
+        {recentActivity.recentJobs.slice(0, 3).map((job: any) => (
           <View key={job._id} style={s.activityCard}>
             <Text style={s.activityTitle} numberOfLines={1}>{job.title}</Text>
             <Text style={s.activitySubtitle}>{job.companyId?.name || 'Unknown Company'}</Text>
@@ -370,7 +370,7 @@ export default function AdminDashboardScreen() {
             <Text style={s.seeAllButton}>See All</Text>
           </TouchableOpacity>
         </View>
-        {recentActivity.recentApplications.slice(0, 3).map(app => (
+        {recentActivity.recentApplications.slice(0, 3).map((app: any) => (
           <View key={app._id} style={s.activityCard}>
             <Text style={s.activityTitle} numberOfLines={1}>{app.applicantId?.name || 'Unknown'}</Text>
             <Text style={s.activitySubtitle}>Applied to {app.jobId?.title || 'Unknown Job'}</Text>

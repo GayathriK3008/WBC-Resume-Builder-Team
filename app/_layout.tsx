@@ -43,6 +43,8 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="jobs/[id]" options={{ headerShown: false }} />
           <Stack.Screen name="jobs/create" options={{ headerShown: false }} />
+          <Stack.Screen name="jobs/edit/[id]" options={{ headerShown: false }} />
+          <Stack.Screen name="recruiter-insights" options={{ headerShown: false }} />
           <Stack.Screen name="admin/users" options={{ headerShown: false }} />
           <Stack.Screen name="admin/recruiters" options={{ headerShown: false }} />
           <Stack.Screen name="admin/jobs" options={{ headerShown: false }} />

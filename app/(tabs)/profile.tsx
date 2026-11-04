@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Image,
 import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useAuthStore } from '../../src/store/useAuthStore';
-import { User, Mail, Shield, LogOut, ChevronRight, Camera, Edit2, X, Check, Building2, Briefcase, Phone, MapPin, Globe } from 'lucide-react-native';
+import { User, Mail, Shield, LogOut, ChevronRight, Camera, Edit2, X, Check, Building2, Briefcase, Phone, MapPin, Globe, ArrowRight, CheckCircle, Sparkles } from 'lucide-react-native';
 import { useColorScheme } from '@/components/useColorScheme';
 import Colors from '@/constants/Colors';
 import { useAlert } from '@/src/hooks/useAlert';
@@ -91,6 +91,31 @@ export default function ProfileScreen() {
   const avatarUri = user?.avatar 
     ? (user.avatar.startsWith('http') ? user.avatar : `http://192.168.1.8:5000${user.avatar}`)
     : null;
+  const isRecruiter = user?.role === 'recruiter';
+  const seekerProfile = user?.jobSeekerProfile || {};
+  const companyProfile = user?.recruiterProfile?.companyId || {};
+  const profileChecklist = isRecruiter
+    ? [
+      { label: 'Your name', complete: Boolean(user?.name?.trim()) },
+      { label: 'Profile photo', complete: Boolean(user?.avatar) },
+      { label: 'Company name', complete: Boolean(companyProfile.name?.trim()) },
+      { label: 'Industry', complete: Boolean(companyProfile.industry?.trim()) },
+      { label: 'Company location', complete: Boolean(companyProfile.address?.city?.trim()) },
+      { label: 'Company website', complete: Boolean(companyProfile.website?.trim()) },
+    ]
+    : [
+      { label: 'Your name', complete: Boolean(user?.name?.trim()) },
+      { label: 'Profile photo', complete: Boolean(user?.avatar) },
+      { label: 'Professional headline', complete: Boolean(seekerProfile.headline?.trim()) },
+      { label: 'Location', complete: Boolean(seekerProfile.location?.trim()) },
+      { label: 'Contact number', complete: Boolean(seekerProfile.phone?.trim()) },
+      { label: 'Career summary', complete: Boolean(seekerProfile.about?.trim()) },
+      { label: 'Skills', complete: Boolean(seekerProfile.skills?.length) },
+      { label: 'Portfolio or professional link', complete: Boolean(seekerProfile.linkedinUrl || seekerProfile.githubUrl || seekerProfile.portfolioUrl) },
+    ];
+  const completedProfileItems = profileChecklist.filter((item) => item.complete).length;
+  const profileStrength = Math.round((completedProfileItems / profileChecklist.length) * 100);
+  const nextProfileItems = profileChecklist.filter((item) => !item.complete).slice(0, 3);
 
   const s = StyleSheet.create({
     container: {
@@ -271,6 +296,82 @@ export default function ProfileScreen() {
       alignItems: 'center',
       justifyContent: 'center',
     },
+    strengthCard: {
+      marginHorizontal: 24,
+      marginBottom: 24,
+      padding: 18,
+      borderRadius: 18,
+      backgroundColor: theme.cardBg,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    strengthHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 14,
+    },
+    strengthIcon: {
+      width: 40,
+      height: 40,
+      borderRadius: 12,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: theme.primary + '20',
+      marginRight: 12,
+    },
+    strengthTitle: {
+      flex: 1,
+      color: theme.textPrimary,
+      fontSize: 15,
+      fontWeight: '700',
+    },
+    strengthScore: {
+      color: theme.secondary,
+      fontSize: 15,
+      fontWeight: '800',
+    },
+    strengthTrack: {
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: theme.cardBorder,
+      overflow: 'hidden',
+      marginBottom: 12,
+    },
+    strengthFill: {
+      height: '100%',
+      borderRadius: 4,
+      backgroundColor: theme.secondary,
+    },
+    checklistTitle: {
+      color: theme.textSecondary,
+      fontSize: 12,
+      fontWeight: '700',
+      marginBottom: 8,
+    },
+    checklistRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 7,
+    },
+    checklistLabel: {
+      color: theme.textMuted,
+      fontSize: 12,
+      marginLeft: 8,
+      flex: 1,
+    },
+    strengthAction: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      alignSelf: 'flex-start',
+      marginTop: 10,
+      paddingVertical: 8,
+      gap: 6,
+    },
+    strengthActionText: {
+      color: theme.secondary,
+      fontSize: 13,
+      fontWeight: '700',
+    },
   });
 
   return (
@@ -307,6 +408,48 @@ export default function ProfileScreen() {
         <Text style={s.userEmail}>{user?.email || 'user@example.com'}</Text>
         <Text style={s.userRole}>{user?.role?.replace('_', ' ') || 'job seeker'}</Text>
       </View>
+
+      {(user?.role === 'job_seeker' || isRecruiter) && (
+      <View style={s.strengthCard}>
+        <View style={s.strengthHeader}>
+          <View style={s.strengthIcon}><Sparkles size={19} color={theme.primary} /></View>
+          <Text style={s.strengthTitle}>{isRecruiter ? 'Recruiter profile strength' : 'Professional profile strength'}</Text>
+          <Text style={s.strengthScore}>{profileStrength}%</Text>
+        </View>
+        <View
+          style={s.strengthTrack}
+          accessibilityRole="progressbar"
+          accessibilityLabel="Profile completion"
+          accessibilityValue={{ min: 0, max: 100, now: profileStrength }}
+        >
+          <View style={[s.strengthFill, { width: `${profileStrength}%` }]} />
+        </View>
+        <Text style={s.checklistTitle}>
+          {nextProfileItems.length ? 'Recommended next steps' : 'You have completed the profile checklist'}
+        </Text>
+        {nextProfileItems.length ? nextProfileItems.map((item) => (
+          <View key={item.label} style={s.checklistRow}>
+            <CheckCircle size={15} color={theme.textMuted} />
+            <Text style={s.checklistLabel}>{item.label}</Text>
+          </View>
+        )) : (
+          <View style={s.checklistRow}>
+            <CheckCircle size={15} color={theme.success} />
+            <Text style={s.checklistLabel}>Great work — keep your information current.</Text>
+          </View>
+        )}
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={s.strengthAction}
+          onPress={() => router.push(isRecruiter ? '/company/setup' : '/(tabs)/resume')}
+        >
+          <Text style={s.strengthActionText}>
+            {isRecruiter ? 'Review company profile' : 'Build or improve your resume'}
+          </Text>
+          <ArrowRight size={15} color={theme.secondary} />
+        </TouchableOpacity>
+      </View>
+      )}
 
       {/* Account Info */}
       <View style={s.section}>
@@ -396,6 +539,17 @@ export default function ProfileScreen() {
                 <Text style={s.menuLabel}>Location</Text>
                 <Text style={s.menuValue} numberOfLines={1}>
                   {user.recruiterProfile.companyId.address.city}{user.recruiterProfile.companyId.address.country ? `, ${user.recruiterProfile.companyId.address.country}` : ''}
+                </Text>
+              </View>
+            ) : null}
+            {user?.recruiterProfile?.companyId?.website ? (
+              <View style={s.menuItem}>
+                <View style={[s.menuIconWrap, { backgroundColor: '#10b98120' }]}>
+                  <Globe size={18} color="#10b981" />
+                </View>
+                <Text style={s.menuLabel}>Website</Text>
+                <Text style={s.menuValue} numberOfLines={1}>
+                  {user.recruiterProfile.companyId.website.replace(/^https?:\/\//, '')}
                 </Text>
               </View>
             ) : null}

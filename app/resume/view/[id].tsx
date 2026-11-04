@@ -17,7 +17,7 @@ export default function ViewResumeScreen() {
   const theme = useTheme();
   const { showAlert } = useAlert();
   const { id } = useLocalSearchParams();
-  const [resume, setResume] = useState(null);
+  const [resume, setResume] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -28,7 +28,7 @@ export default function ViewResumeScreen() {
     try {
       const response = await api.get(`/api/applications/${id}/resume`);
       setResume(response.data.resume);
-    } catch (error) {
+    } catch (error: any) {
       showAlert('Error', error.response?.data?.message || 'Failed to load resume');
     } finally {
       setLoading(false);
@@ -113,7 +113,7 @@ export default function ViewResumeScreen() {
                 </View>
                 <Text style={{ fontSize: 16, fontWeight: '700', color: theme.textPrimary }}>Experience</Text>
               </View>
-              {experiences.map((exp, i) => (
+              {experiences.map((exp: any, i: number) => (
                 <View key={i} style={{ backgroundColor: theme.cardBg, borderRadius: 12, padding: 16, borderWidth: 1, borderColor: theme.cardBorder, marginBottom: 8 }}>
                   <Text style={{ fontSize: 14, fontWeight: '700', color: theme.textPrimary, marginBottom: 4 }}>{exp.position || 'Position'}</Text>
                   <Text style={{ fontSize: 13, color: theme.textSecondary, marginBottom: 4 }}>{exp.company || 'Company'}</Text>
@@ -133,7 +133,7 @@ export default function ViewResumeScreen() {
                 </View>
                 <Text style={{ fontSize: 16, fontWeight: '700', color: theme.textPrimary }}>Education</Text>
               </View>
-              {educations.map((edu, i) => (
+              {educations.map((edu: any, i: number) => (
                 <View key={i} style={{ backgroundColor: theme.cardBg, borderRadius: 12, padding: 16, borderWidth: 1, borderColor: theme.cardBorder, marginBottom: 8 }}>
                   <Text style={{ fontSize: 14, fontWeight: '700', color: theme.textPrimary, marginBottom: 4 }}>{edu.degree || 'Degree'}</Text>
                   <Text style={{ fontSize: 13, color: theme.textSecondary, marginBottom: 4 }}>{edu.school || 'School'}</Text>
@@ -154,7 +154,7 @@ export default function ViewResumeScreen() {
                 <Text style={{ fontSize: 16, fontWeight: '700', color: theme.textPrimary }}>Skills</Text>
               </View>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {skills.map((skill, i) => {
+                {skills.map((skill: any, i: number) => {
                   const name = typeof skill === 'string' ? skill : (skill.name || 'Skill');
                   const level = typeof skill === 'string' ? null : skill.level;
                   return (
@@ -175,7 +175,7 @@ export default function ViewResumeScreen() {
                 </View>
                 <Text style={{ fontSize: 16, fontWeight: '700', color: theme.textPrimary }}>Projects</Text>
               </View>
-              {projects.map((proj, i) => (
+              {projects.map((proj: any, i: number) => (
                 <View key={i} style={{ backgroundColor: theme.cardBg, borderRadius: 12, padding: 16, borderWidth: 1, borderColor: theme.cardBorder, marginBottom: 8 }}>
                   <Text style={{ fontSize: 14, fontWeight: '700', color: theme.textPrimary, marginBottom: 4 }}>{proj.name || 'Project'}</Text>
                   {proj.role ? <Text style={{ fontSize: 13, color: theme.textSecondary, marginBottom: 4 }}>Role: {proj.role}</Text> : null}
@@ -194,7 +194,7 @@ export default function ViewResumeScreen() {
                 </View>
                 <Text style={{ fontSize: 16, fontWeight: '700', color: theme.textPrimary }}>Certifications</Text>
               </View>
-              {certifications.map((cert, i) => (
+              {certifications.map((cert: any, i: number) => (
                 <View key={i} style={{ backgroundColor: theme.cardBg, borderRadius: 12, padding: 16, borderWidth: 1, borderColor: theme.cardBorder, marginBottom: 8 }}>
                   <Text style={{ fontSize: 14, fontWeight: '700', color: theme.textPrimary, marginBottom: 4 }}>{cert.name || 'Certification'}</Text>
                   {cert.issuer ? <Text style={{ fontSize: 13, color: theme.textSecondary, marginBottom: 4 }}>{cert.issuer}</Text> : null}

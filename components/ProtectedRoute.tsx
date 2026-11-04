@@ -31,6 +31,7 @@ export function ProtectedRoute({
   const router = useRouter();
   const segments = useSegments();
   const theme = useTheme();
+  const navigateTo = (route: string) => router.replace(route as any);
 
   useEffect(() => {
     if (!isInitialized || loading) return;
@@ -39,19 +40,19 @@ export function ProtectedRoute({
 
     // Check if authentication is required
     if (requireAuth && !user) {
-      router.replace(fallbackRoute);
+      navigateTo(fallbackRoute);
       return;
     }
 
     // Check if user is verified (if required)
     if (requireVerified && user && !user.isVerified) {
-      router.replace('/(auth)/verify-email');
+      navigateTo('/(auth)/verify-email');
       return;
     }
 
     // Check if recruiter approval is required
     if (requireRecruiterApproved && user?.role === 'recruiter' && !user.isRecruiterApproved) {
-      router.replace('/recruiter-pending');
+      navigateTo('/recruiter-pending');
       return;
     }
 
@@ -60,16 +61,16 @@ export function ProtectedRoute({
       // Redirect to appropriate dashboard based on role
       switch (user.role) {
         case 'admin':
-          router.replace('/(tabs)/admin-dashboard');
+          navigateTo('/(tabs)/admin-dashboard');
           break;
         case 'recruiter':
-          router.replace('/(tabs)/recruiter-jobs');
+          navigateTo('/(tabs)/recruiter-jobs');
           break;
         case 'job_seeker':
-          router.replace('/(tabs)/jobs');
+          navigateTo('/(tabs)/jobs');
           break;
         default:
-          router.replace('/(tabs)/index');
+          navigateTo('/(tabs)/index');
       }
       return;
     }
@@ -78,16 +79,16 @@ export function ProtectedRoute({
     if (user && inAuthGroup) {
       switch (user.role) {
         case 'admin':
-          router.replace('/(tabs)/admin-dashboard');
+          navigateTo('/(tabs)/admin-dashboard');
           break;
         case 'recruiter':
-          router.replace('/(tabs)/recruiter-jobs');
+          navigateTo('/(tabs)/recruiter-jobs');
           break;
         case 'job_seeker':
-          router.replace('/(tabs)/jobs');
+          navigateTo('/(tabs)/jobs');
           break;
         default:
-          router.replace('/(tabs)/index');
+          navigateTo('/(tabs)/index');
       }
     }
   }, [user, isInitialized, loading, segments, allowedRoles, requireAuth, requireVerified, requireRecruiterApproved, fallbackRoute, router]);
@@ -125,7 +126,6 @@ export function RecruiterRoute({ children }: { children: React.ReactNode }) {
   return (
     <ProtectedRoute 
       allowedRoles={['recruiter', 'admin']} 
-      requireRecruiterApproved={true}
       fallbackRoute="/recruiter-pending"
     >
       {children}

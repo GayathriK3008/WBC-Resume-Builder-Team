@@ -27,7 +27,7 @@ export default function PreviewScreen() {
   const { id } = useLocalSearchParams();
   const router = useRouter();
   const { currentResume, updateCurrentResume } = useResumeStore();
-  const [activeTemplate, setActiveTemplate] = useState(currentResume?.templateId || 'classic');
+  const [activeTemplate, setActiveTemplate] = useState<string>(currentResume?.templateId || 'classic');
   const { isDark, colors } = useTheme();
 
   if (!currentResume) {
@@ -50,7 +50,13 @@ export default function PreviewScreen() {
     });
   };
 
-  const { basicInfo, education = [], experience = [], skills = [], projects = [], certifications = [], customSections = [] } = currentResume;
+  const { basicInfo, education = [], experience = [], skills = [], projects = [], certifications = [], customSections = [] } = currentResume as any;
+  const safeEducation: any[] = Array.isArray(education) ? education : [];
+  const safeExperience: any[] = Array.isArray(experience) ? experience : [];
+  const safeSkills: any[] = Array.isArray(skills) ? skills : [];
+  const safeProjects: any[] = Array.isArray(projects) ? projects : [];
+  const safeCertifications: any[] = Array.isArray(certifications) ? certifications : [];
+  const safeCustomSections: any[] = Array.isArray(customSections) ? customSections : [];
 
   // Font style logic per template
   const isSerif = activeTemplate === 'classic' || activeTemplate === 'minimalist' || activeTemplate === 'executive';
@@ -59,8 +65,8 @@ export default function PreviewScreen() {
   const boldStyle = isSerif ? styles.serifBold : styles.sansBold;
 
   // Template-specific accent colors
-  const getAccentColor = () => {
-    const map = {
+  const getAccentColor = (): string => {
+    const map: Record<string, string> = {
       modern: '#1e3a8a',
       classic: '#111111',
       minimalist: '#222222',
@@ -73,8 +79,8 @@ export default function PreviewScreen() {
     return map[activeTemplate] || '#111111';
   };
 
-  const getHeaderBg = () => {
-    const map = {
+  const getHeaderBg = (): string | null => {
+    const map: Record<string, string> = {
       creative: '#764ba2',
       professional: '#065f46',
       executive: '#292524',
@@ -221,7 +227,7 @@ export default function PreviewScreen() {
                       <Text style={[styles.sectionTitle, fontStyle, boldStyle, { color: '#be185d' }]}>Skills</Text>
                       <View style={[styles.sectionDivider, { backgroundColor: '#fbcfe8', height: 2 }]} />
                       <View style={styles.skillsElegantBox}>
-                        {skills.map((s, idx) => (
+                        {skills.map((s: any, idx: number) => (
                           <Text key={idx} style={[styles.bodyText, fontStyle, { color: '#831843', fontWeight: '600', fontSize: 12, marginBottom: 4 }]}>
                             • {s.name}{s.level ? ` (${s.level})` : ''}
                           </Text>
@@ -233,7 +239,7 @@ export default function PreviewScreen() {
                     <View style={styles.section}>
                       <Text style={[styles.sectionTitle, fontStyle, boldStyle, { color: '#be185d' }]}>Education</Text>
                       <View style={[styles.sectionDivider, { backgroundColor: '#fbcfe8', height: 2 }]} />
-                      {education.map((edu, idx) => (
+                      {education.map((edu: any, idx: number) => (
                         <View key={idx} style={styles.itemBlock}>
                           <Text style={[styles.itemTitle, fontStyle, boldStyle, { fontSize: 12 }]}>{edu.degree} in {edu.fieldOfStudy}</Text>
                           <Text style={[styles.itemSub, fontStyle, { fontSize: 11 }]}>{edu.school}</Text>
@@ -246,7 +252,7 @@ export default function PreviewScreen() {
                     <View style={styles.section}>
                       <Text style={[styles.sectionTitle, fontStyle, boldStyle, { color: '#be185d' }]}>Certifications</Text>
                       <View style={[styles.sectionDivider, { backgroundColor: '#fbcfe8', height: 2 }]} />
-                      {certifications.map((c, idx) => (
+                      {certifications.map((c: any, idx: number) => (
                         <View key={idx} style={styles.itemBlock}>
                           <Text style={[styles.itemTitle, fontStyle, boldStyle, { fontSize: 12 }]}>{c.name}</Text>
                           <Text style={[styles.itemSub, fontStyle, { fontSize: 11 }]}>{c.issuer} • {c.date}</Text>
@@ -268,7 +274,7 @@ export default function PreviewScreen() {
                     <View style={styles.section}>
                       <Text style={[styles.sectionTitle, fontStyle, boldStyle, { color: '#db2777' }]}>Experience</Text>
                       <View style={[styles.sectionDivider, { backgroundColor: '#fbcfe8', height: 2 }]} />
-                      {experience.map((exp, idx) => (
+                      {experience.map((exp: any, idx: number) => (
                         <View key={idx} style={styles.itemBlock}>
                           <Text style={[styles.itemTitle, fontStyle, boldStyle]}>{exp.position} — {exp.company}</Text>
                           <Text style={[styles.itemDates, fontStyle]}>{exp.startDate} - {exp.isCurrent ? 'Present' : exp.endDate}</Text>
@@ -281,7 +287,7 @@ export default function PreviewScreen() {
                     <View style={styles.section}>
                       <Text style={[styles.sectionTitle, fontStyle, boldStyle, { color: '#db2777' }]}>Projects</Text>
                       <View style={[styles.sectionDivider, { backgroundColor: '#fbcfe8', height: 2 }]} />
-                      {projects.map((p, idx) => (
+                      {projects.map((p: any, idx: number) => (
                         <View key={idx} style={styles.itemBlock}>
                           <Text style={[styles.itemTitle, fontStyle, boldStyle]}>{p.name}</Text>
                           {p.technologies ? <Text style={[styles.itemSub, fontStyle]}>Tech: {p.technologies}</Text> : null}
@@ -339,7 +345,7 @@ export default function PreviewScreen() {
                       activeTemplate === 'executive' && { backgroundColor: '#d97706' },
                       activeTemplate === 'compact' && { backgroundColor: '#e2e8f0' },
                     ]} />
-                    {experience.map((exp, idx) => (
+                    {experience.map((exp: any, idx: number) => (
                       <View key={idx} style={[
                         styles.itemBlock,
                         activeTemplate === 'professional' && { borderLeftWidth: 3, borderLeftColor: '#d1fae5', paddingLeft: 10 },
@@ -380,7 +386,7 @@ export default function PreviewScreen() {
                       activeTemplate === 'executive' && { backgroundColor: '#d97706' },
                       activeTemplate === 'compact' && { backgroundColor: '#e2e8f0' },
                     ]} />
-                    {education.map((edu, idx) => (
+                    {education.map((edu: any, idx: number) => (
                       <View key={idx} style={styles.itemBlock}>
                         <View style={styles.itemHeader}>
                           <Text style={[styles.itemTitle, fontStyle, boldStyle]}>
@@ -427,12 +433,12 @@ export default function PreviewScreen() {
                         activeTemplate === 'creative' && { backgroundColor: '#f7fafc', borderWidth: 1, borderColor: '#e2e8f0' },
                       ]}>
                         <Text style={[styles.bodyText, fontStyle, activeTemplate === 'professional' && { color: '#065f46', fontWeight: '500' }, activeTemplate === 'executive' && { color: '#713f12', fontWeight: '500' }]}>
-                          {skills.map(s => `${s.name}${s.level ? ` (${s.level})` : ''}`).join(', ')}
+                          {skills.map((s: any) => `${s.name}${s.level ? ` (${s.level})` : ''}`).join(', ')}
                         </Text>
                       </View>
                     ) : (
                       <Text style={[styles.bodyText, fontStyle]}>
-                        {skills.map(s => `${s.name}${s.level ? ` (${s.level})` : ''}`).join(', ')}
+                        {skills.map((s: any) => `${s.name}${s.level ? ` (${s.level})` : ''}`).join(', ')}
                       </Text>
                     )}
                   </View>
@@ -458,7 +464,7 @@ export default function PreviewScreen() {
                       activeTemplate === 'executive' && { backgroundColor: '#d97706' },
                       activeTemplate === 'compact' && { backgroundColor: '#e2e8f0' },
                     ]} />
-                    {projects.map((p, idx) => (
+                    {projects.map((p: any, idx: number) => (
                       <View key={idx} style={styles.itemBlock}>
                         <View style={styles.itemHeader}>
                           <Text style={[styles.itemTitle, fontStyle, boldStyle]}>
@@ -493,7 +499,7 @@ export default function PreviewScreen() {
                       activeTemplate === 'executive' && { backgroundColor: '#d97706' },
                       activeTemplate === 'compact' && { backgroundColor: '#e2e8f0' },
                     ]} />
-                    {certifications.map((c, idx) => (
+                    {certifications.map((c: any, idx: number) => (
                       <View key={idx} style={styles.itemBlock}>
                         <View style={styles.itemHeader}>
                           <Text style={[styles.itemTitle, fontStyle, boldStyle]}>{c.name}</Text>
@@ -506,7 +512,7 @@ export default function PreviewScreen() {
                 )}
 
                 {/* Custom Sections */}
-                {customSections.map((cs, idx) => (
+                {customSections.map((cs: any, idx: number) => (
                   <View key={idx} style={styles.section}>
                     <Text style={[styles.sectionTitle, fontStyle, boldStyle,
                       activeTemplate === 'modern' && { color: '#1e3a8a' },
@@ -525,7 +531,7 @@ export default function PreviewScreen() {
                       activeTemplate === 'executive' && { backgroundColor: '#d97706' },
                       activeTemplate === 'compact' && { backgroundColor: '#e2e8f0' },
                     ]} />
-                    {cs.items.map((item, itemIdx) => (
+                    {cs.items.map((item: any, itemIdx: number) => (
                       <View key={itemIdx} style={styles.itemBlock}>
                         <View style={styles.itemHeader}>
                           <Text style={[styles.itemTitle, fontStyle, boldStyle]}>{item.title}</Text>

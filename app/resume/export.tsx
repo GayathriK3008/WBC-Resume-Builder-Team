@@ -57,8 +57,9 @@ export default function ExportScreen() {
           }
         ]
       );
-    } catch (err) {
-      showAlert('Error', 'Failed to open download link: ' + err.message);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Unknown error';
+      showAlert('Error', 'Failed to open download link: ' + message);
     }
   };
 
@@ -73,7 +74,7 @@ export default function ExportScreen() {
       const response = await api.get(`/api/export/${id}/ats`);
       setAtsText(response.data);
       setAtsModal(true);
-    } catch (err) {
+    } catch (err: any) {
       if (err.response?.data) {
         setAtsText(err.response.data);
         setAtsModal(true);
