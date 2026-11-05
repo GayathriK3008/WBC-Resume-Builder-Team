@@ -1,12 +1,27 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, FlatList } from 'react-native';
-import { useRouter, useFocusEffect } from 'expo-router';
-import { useAuthStore } from '../../src/store/useAuthStore';
-import { useResumeStore } from '../../src/store/useResumeStore';
-import { Plus, Edit2, Copy, Trash2, FileText, Share2, LogOut, Award } from 'lucide-react-native';
-import { useColorScheme } from '@/components/useColorScheme';
-import Colors from '@/constants/Colors';
-import { useAlert } from '@/src/hooks/useAlert';
+import { useColorScheme } from "@/components/useColorScheme";
+import Colors from "@/constants/Colors";
+import { useAlert } from "@/src/hooks/useAlert";
+import { useFocusEffect, useRouter } from "expo-router";
+import {
+  Award,
+  Copy,
+  Edit2,
+  FileText,
+  Plus,
+  Share2,
+  Trash2,
+} from "lucide-react-native";
+import React from "react";
+import {
+  ActivityIndicator,
+  FlatList,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { useAuthStore } from "../../src/store/useAuthStore";
+import { useResumeStore } from "../../src/store/useResumeStore";
 
 function useTheme() {
   const colorScheme = useColorScheme();
@@ -18,53 +33,81 @@ export default function ResumeScreen() {
   const theme = useTheme();
   const { showAlert } = useAlert();
   const { user, logout } = useAuthStore();
-  const { resumes, fetchMyResumes, deleteResume, cloneResume, loading } = useResumeStore();
-// console.log('resumes in child', resumes[0].basicInfo.name)
+  const {
+    resumes,
+    fetchMyResumes,
+    deleteResume,
+    cloneResume,
+    createNewResume,
+    loading,
+  } = useResumeStore();
+  // console.log('resumes in child', resumes[0].basicInfo.name)
   useFocusEffect(
     React.useCallback(() => {
       fetchMyResumes();
-    }, [])
+    }, []),
   );
+  const handleCreateNew = async () => {
+    if (loading) return;
 
-  const handleCreateNew = () => {
-    router.push('/resume/select-template');
+    const newResume = await createNewResume("My Resume", "classic");
+
+    if (newResume) {
+      router.push({
+        pathname: "/resume/editor",
+        params: { id: newResume._id },
+      });
+    } else {
+      showAlert("Error", "Failed to create resume. Check connection.");
+    }
   };
 
   const handleEdit = (id) => {
-    router.push({ pathname: '/resume/editor', params: { id } });
+    router.push({ pathname: "/resume/editor", params: { id } });
   };
 
   const handleClone = (id, title) => {
-    showAlert('Clone Resume', `Are you sure you want to clone "${title}"?`, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Clone', onPress: async () => {
-        const success = await cloneResume(id);
-        if (success) {
-          showAlert('Success', 'Resume cloned successfully!');
-          fetchMyResumes();
-        } else {
-          showAlert('Error', 'Failed to clone resume.');
-        }
-      }}
+    showAlert("Clone Resume", `Are you sure you want to clone "${title}"?`, [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Clone",
+        onPress: async () => {
+          const success = await cloneResume(id);
+          if (success) {
+            showAlert("Success", "Resume cloned successfully!");
+            fetchMyResumes();
+          } else {
+            showAlert("Error", "Failed to clone resume.");
+          }
+        },
+      },
     ]);
   };
 
   const handleDelete = (id, title) => {
-    showAlert('Delete Resume', `Are you sure you want to delete "${title}"? This cannot be undone.`, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: async () => {
-        const success = await deleteResume(id);
-        if (success) {
-          showAlert('Success', 'Resume deleted successfully!');
-        } else {
-          showAlert('Error', 'Failed to delete resume.');
-        }
-      }}
-    ]);
+    showAlert(
+      "Delete Resume",
+      `Are you sure you want to delete "${title}"? This cannot be undone.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            const success = await deleteResume(id);
+            if (success) {
+              showAlert("Success", "Resume deleted successfully!");
+            } else {
+              showAlert("Error", "Failed to delete resume.");
+            }
+          },
+        },
+      ],
+    );
   };
 
   const handleExport = (id) => {
-    router.push({ pathname: '/resume/export', params: { id } });
+    router.push({ pathname: "/resume/export", params: { id } });
   };
 
   const calculateProgress = (resume) => {
@@ -84,9 +127,9 @@ export default function ResumeScreen() {
       backgroundColor: theme.background,
     },
     header: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
       paddingHorizontal: 24,
       paddingTop: 60,
       paddingBottom: 16,
@@ -98,11 +141,11 @@ export default function ResumeScreen() {
     titleLabel: {
       fontSize: 14,
       color: theme.textMuted,
-      fontWeight: '500',
+      fontWeight: "500",
     },
     titleCount: {
       fontSize: 26,
-      fontWeight: '800',
+      fontWeight: "800",
       color: theme.textPrimary,
       marginTop: 2,
     },
@@ -111,13 +154,13 @@ export default function ResumeScreen() {
       borderRadius: 12,
       paddingHorizontal: 16,
       paddingVertical: 10,
-      flexDirection: 'row',
-      alignItems: 'center',
+      flexDirection: "row",
+      alignItems: "center",
     },
     createHeaderBtnText: {
-      color: '#fff',
+      color: "#fff",
       fontSize: 13,
-      fontWeight: '700',
+      fontWeight: "700",
       marginLeft: 6,
     },
     listContainer: {
@@ -133,14 +176,14 @@ export default function ResumeScreen() {
       borderColor: theme.cardBorder,
     },
     cardHeader: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
       marginBottom: 16,
     },
     cardHeaderLeft: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      flexDirection: "row",
+      alignItems: "center",
       flex: 1,
       marginRight: 12,
     },
@@ -148,34 +191,34 @@ export default function ResumeScreen() {
       width: 40,
       height: 40,
       borderRadius: 12,
-      backgroundColor: theme.primary + '20',
-      alignItems: 'center',
-      justifyContent: 'center',
+      backgroundColor: theme.primary + "20",
+      alignItems: "center",
+      justifyContent: "center",
       marginRight: 12,
     },
     cardTitle: {
       fontSize: 16,
-      fontWeight: '700',
+      fontWeight: "700",
       color: theme.textPrimary,
       flex: 1,
     },
     templateTag: {
       fontSize: 11,
-      fontWeight: '700',
+      fontWeight: "700",
       color: theme.secondary,
-      backgroundColor: theme.secondary + '15',
+      backgroundColor: theme.secondary + "15",
       paddingHorizontal: 10,
       paddingVertical: 4,
       borderRadius: 8,
-      textTransform: 'uppercase',
+      textTransform: "uppercase",
       letterSpacing: 0.3,
     },
     progressSection: {
       marginBottom: 16,
     },
     progressTextContainer: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
+      flexDirection: "row",
+      justifyContent: "space-between",
       marginBottom: 6,
     },
     progressLabel: {
@@ -184,17 +227,17 @@ export default function ResumeScreen() {
     },
     progressValue: {
       fontSize: 12,
-      fontWeight: '700',
+      fontWeight: "700",
       color: theme.accent,
     },
     progressBarBg: {
       height: 6,
       backgroundColor: theme.cardBorder,
       borderRadius: 3,
-      overflow: 'hidden',
+      overflow: "hidden",
     },
     progressBarFill: {
-      height: '100%',
+      height: "100%",
       backgroundColor: theme.accent,
       borderRadius: 3,
     },
@@ -204,7 +247,7 @@ export default function ResumeScreen() {
       marginBottom: 16,
     },
     actionRow: {
-      flexDirection: 'row',
+      flexDirection: "row",
       borderTopWidth: 1,
       borderTopColor: theme.cardBorder,
       paddingTop: 14,
@@ -212,9 +255,9 @@ export default function ResumeScreen() {
     },
     actionButton: {
       flex: 1,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
       backgroundColor: theme.surfaceLight,
       borderColor: theme.cardBorder,
       borderWidth: 1,
@@ -225,17 +268,17 @@ export default function ResumeScreen() {
     actionButtonDelete: {
       flex: 0,
       width: 36,
-      backgroundColor: theme.error + '15',
-      borderColor: theme.error + '30',
+      backgroundColor: theme.error + "15",
+      borderColor: theme.error + "30",
     },
     actionText: {
       color: theme.textSecondary,
       fontSize: 13,
-      fontWeight: '600',
+      fontWeight: "600",
     },
     emptyContainer: {
-      alignItems: 'center',
-      justifyContent: 'center',
+      alignItems: "center",
+      justifyContent: "center",
       paddingVertical: 80,
       paddingHorizontal: 24,
     },
@@ -243,21 +286,21 @@ export default function ResumeScreen() {
       width: 80,
       height: 80,
       borderRadius: 40,
-      backgroundColor: theme.primary + '15',
-      alignItems: 'center',
-      justifyContent: 'center',
+      backgroundColor: theme.primary + "15",
+      alignItems: "center",
+      justifyContent: "center",
       marginBottom: 20,
     },
     emptyTitle: {
       fontSize: 20,
-      fontWeight: '700',
+      fontWeight: "700",
       color: theme.textPrimary,
       marginBottom: 8,
     },
     emptySubtitle: {
       fontSize: 14,
       color: theme.textMuted,
-      textAlign: 'center',
+      textAlign: "center",
       lineHeight: 20,
       marginBottom: 28,
       paddingHorizontal: 20,
@@ -267,18 +310,18 @@ export default function ResumeScreen() {
       borderRadius: 14,
       paddingHorizontal: 28,
       paddingVertical: 14,
-      flexDirection: 'row',
-      alignItems: 'center',
+      flexDirection: "row",
+      alignItems: "center",
     },
     createBtnText: {
-      color: '#fff',
+      color: "#fff",
       fontSize: 15,
-      fontWeight: '700',
+      fontWeight: "700",
     },
     centerContainer: {
       flex: 1,
-      justifyContent: 'center',
-      alignItems: 'center',
+      justifyContent: "center",
+      alignItems: "center",
     },
     loadingText: {
       color: theme.textMuted,
@@ -296,7 +339,9 @@ export default function ResumeScreen() {
             <View style={s.cardIcon}>
               <FileText size={20} color={theme.primary} />
             </View>
-            <Text style={s.cardTitle} numberOfLines={1}>{item.basicInfo.name || item.title}</Text>
+            <Text style={s.cardTitle} numberOfLines={1}>
+              {item.basicInfo.name || item.title}
+            </Text>
           </View>
           <Text style={s.templateTag}>{item.templateId}</Text>
         </View>
@@ -316,21 +361,33 @@ export default function ResumeScreen() {
         </Text>
 
         <View style={s.actionRow}>
-          <TouchableOpacity style={s.actionButton} onPress={() => handleEdit(item._id)}>
+          <TouchableOpacity
+            style={s.actionButton}
+            onPress={() => handleEdit(item._id)}
+          >
             <Edit2 size={14} color={theme.textSecondary} />
             <Text style={s.actionText}>Edit</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={s.actionButton} onPress={() => handleClone(item._id, item.title)}>
+          <TouchableOpacity
+            style={s.actionButton}
+            onPress={() => handleClone(item._id, item.title)}
+          >
             <Copy size={14} color={theme.textSecondary} />
             <Text style={s.actionText}>Clone</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={s.actionButton} onPress={() => handleExport(item._id)}>
+          <TouchableOpacity
+            style={s.actionButton}
+            onPress={() => handleExport(item._id)}
+          >
             <Share2 size={14} color={theme.textSecondary} />
           </TouchableOpacity>
 
-          <TouchableOpacity style={[s.actionButton, s.actionButtonDelete]} onPress={() => handleDelete(item._id, item.title)}>
+          <TouchableOpacity
+            style={[s.actionButton, s.actionButtonDelete]}
+            onPress={() => handleDelete(item._id, item.title)}
+          >
             <Trash2 size={14} color={theme.error} />
           </TouchableOpacity>
         </View>
@@ -343,7 +400,10 @@ export default function ResumeScreen() {
       <View style={s.header}>
         <View style={s.titleSection}>
           <Text style={s.titleLabel}>My Resumes</Text>
-          <Text style={s.titleCount}>{resumes?.length || 0} Resume{(resumes?.length || 0) !== 1 ? 's' : ''}</Text>
+          <Text style={s.titleCount}>
+            {resumes?.length || 0} Resume
+            {(resumes?.length || 0) !== 1 ? "s" : ""}
+          </Text>
         </View>
         <TouchableOpacity style={s.createHeaderBtn} onPress={handleCreateNew}>
           <Plus size={18} color="#fff" />
@@ -363,7 +423,8 @@ export default function ResumeScreen() {
           </View>
           <Text style={s.emptyTitle}>No Resumes Found</Text>
           <Text style={s.emptySubtitle}>
-            Create your first AI-assisted resume to stand out to recruiters and get hired faster.
+            Create your first AI-assisted resume to stand out to recruiters and
+            get hired faster.
           </Text>
           <TouchableOpacity style={s.createBtn} onPress={handleCreateNew}>
             <Plus size={20} color="#fff" style={{ marginRight: 8 }} />
