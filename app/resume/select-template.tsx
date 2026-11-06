@@ -297,20 +297,7 @@ export default function SelectTemplateScreen() {
           { backgroundColor: colors.background },
         ]}
       >
-        {/* Header description */}
-        <View style={styles.headerRow}>
-          <View style={styles.headerTextWrap}>
-            <Text style={[styles.title, { color: colors.textPrimary }]}>
-              Choose Your Style
-            </Text>
-            <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-              Pick a template that matches your target industry. You can switch
-              later in preview.
-            </Text>
-          </View>
-        </View>
-
-        {/* Category Filter Chips */}
+        {/* Category Filter Chips
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -351,7 +338,7 @@ export default function SelectTemplateScreen() {
               </Text>
             </TouchableOpacity>
           ))}
-        </ScrollView>
+        </ScrollView>   */}
 
         {/* Template Grid */}
         <View style={styles.grid}>

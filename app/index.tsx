@@ -1,11 +1,17 @@
-import React from "react";
-import { View, Text, TouchableOpacity, ScrollView, Image, StyleSheet } from "react-native";
-import { useRouter, Redirect } from "expo-router";
-import { useAuthStore } from "../src/store/useAuthStore";
-import { ArrowRight } from "lucide-react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import { useColorScheme } from "@/components/useColorScheme";
 import Colors from "@/constants/Colors";
+import { LinearGradient } from "expo-linear-gradient";
+import { Redirect, useRouter } from "expo-router";
+import { ArrowRight } from "lucide-react-native";
+import {
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { useAuthStore } from "../src/store/useAuthStore";
 
 function useTheme() {
   const colorScheme = useColorScheme();
@@ -29,7 +35,7 @@ export default function LandingScreen() {
         {/* LOGO */}
         <View style={s.logoWrap}>
           <Image
-            source={require("mobile/assets/logo/logo.png")}
+            source={require("mobile/assets/logo/w-mark-only.png")}
             style={s.logo}
           />
         </View>

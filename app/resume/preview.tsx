@@ -388,7 +388,9 @@ export default function PreviewScreen() {
           <View
             style={[
               styles.resumeBody,
-              activeTemplate === "elegant" && styles.elegantBody,
+              (activeTemplate === "elegant" ||
+                activeTemplate === "twoColumnPro") &&
+                styles.elegantBody,
               activeTemplate === "professional" && { padding: 20 },
               activeTemplate === "executive" && { padding: 28 },
             ]}
@@ -1239,7 +1241,7 @@ const styles = StyleSheet.create({
   resumeSheet: {
     backgroundColor: "#ffffff",
     borderRadius: 12,
-    padding: 24,
+    padding: 20,
     minHeight: 600,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
@@ -1363,14 +1365,17 @@ const styles = StyleSheet.create({
   },
   elegantRow: {
     flexDirection: "row",
-    padding: 24,
-    gap: 24,
+    padding: 16,
+    gap: 16,
+    alignItems: "flex-start",
   },
   elegantLeft: {
     flex: 1,
+    minWidth: 0,
   },
   elegantRight: {
     flex: 2,
+    minWidth: 0,
   },
   skillsElegantBox: {
     backgroundColor: "#fdf2f8",
@@ -1380,13 +1385,17 @@ const styles = StyleSheet.create({
     borderColor: "#fbcfe8",
   },
   section: {
-    marginBottom: 20,
+    marginBottom: 16,
+  },
+  itemBlock: {
+    marginBottom: 10,
   },
   sectionTitle: {
     fontSize: 13,
     textTransform: "uppercase",
     color: "#111111",
     letterSpacing: 0.5,
+    flexShrink: 1,
   },
   sectionDivider: {
     height: 1,
@@ -1398,6 +1407,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 16,
     color: "#334155",
+    flexShrink: 1,
   },
   itemBlock: {
     marginBottom: 12,
@@ -1411,23 +1421,28 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: "#1e293b",
     flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
     marginRight: 12,
   },
   itemDates: {
     fontSize: 11,
     color: "#64748b",
+    flexShrink: 1,
   },
   itemSub: {
     fontSize: 11,
     fontStyle: "italic",
     color: "#64748b",
     marginTop: 2,
+    flexShrink: 1,
   },
   itemDesc: {
     fontSize: 11,
     color: "#475569",
     lineHeight: 15,
     marginTop: 4,
+    flexShrink: 1,
   },
   linkText: {
     fontSize: 11,
