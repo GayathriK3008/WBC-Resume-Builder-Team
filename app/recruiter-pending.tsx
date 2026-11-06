@@ -27,7 +27,7 @@ export default function RecruiterPendingScreen() {
   }, [user]);
 
   const checkApprovalStatus = useCallback(async () => {
-    if (!user?.id) return;
+    if (!user?.id || user.isRecruiterApproved) return;
     setChecking(true);
     try {
       const response = await api.get('/api/auth/me');
@@ -50,6 +50,7 @@ export default function RecruiterPendingScreen() {
 
   // Poll every 10 seconds
   useEffect(() => {
+    checkApprovalStatus();
     const interval = setInterval(checkApprovalStatus, 10000);
     return () => clearInterval(interval);
   }, [checkApprovalStatus]);

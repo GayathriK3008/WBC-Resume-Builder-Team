@@ -1,14 +1,41 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
-import { useRouter, useFocusEffect } from 'expo-router';
-import { AdminRoute } from '../../components/ProtectedRoute';
-import { useAuthStore } from '../../src/store/useAuthStore';
-import { usePermissions } from '../../src/hooks/usePermissions';
-import { Users, Search, CheckCircle, XCircle, Shield, User, Mail, Calendar, Clock } from 'lucide-react-native';
 import { useColorScheme } from '@/components/useColorScheme';
 import Colors from '@/constants/Colors';
 import { useAlert } from '@/src/hooks/useAlert';
+import axios from 'axios';
+import { useFocusEffect } from 'expo-router';
+import { Calendar, CheckCircle, Clock, User, Users, XCircle } from 'lucide-react-native';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { AdminRoute } from '../../components/ProtectedRoute';
 import api from '../../src/services/api';
+import { useAuthStore } from '../../src/store/useAuthStore';
+
+interface RecruiterUser {
+  _id: string;
+  name?: string;
+  email?: string;
+  createdAt?: string;
+}
+
+interface Company {
+  name?: string;
+}
+
+interface Recruiter {
+  _id: string;
+  isApproved: boolean;
+  rejectionReason?: string;
+  createdAt?: string;
+  user?: RecruiterUser;
+  companyId?: Company | string | null;
+}
+
+const getErrorMessage = (error: unknown, fallback: string) => {
+  if (axios.isAxiosError(error)) {
+    return error.response?.data?.message || error.message || fallback;
+  }
+  return error instanceof Error ? error.message : fallback;
+};
 
 function useTheme() {
   const colorScheme = useColorScheme();
@@ -16,38 +43,41 @@ function useTheme() {
 }
 
 export default function AdminRecruitersScreen() {
-  const router = useRouter();
   const theme = useTheme();
   const { showAlert } = useAlert();
   const { user } = useAuthStore();
-  const { canManageUsers } = usePermissions();
+  const isAdmin = user?.role === 'admin';
 
-  const [recruiters, setRecruiters] = useState([]);
+  const [recruiters, setRecruiters] = useState<Recruiter[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState('pending');
+  const [processingRecruiterId, setProcessingRecruiterId] = useState<string | null>(null);
 
   const loadRecruiters = useCallback(async () => {
     try {
       const response = await api.get('/api/admin/recruiters', {
         params: { status: filter },
       });
+      if (!Array.isArray(response.data?.recruiters)) {
+        throw new Error('The server returned an invalid recruiter list');
+      }
       setRecruiters(response.data.recruiters);
     } catch (error) {
       console.error('Failed to load recruiters:', error);
-      showAlert('Error', 'Failed to load recruiters');
+      showAlert('Error', getErrorMessage(error, 'Failed to load recruiters'));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [filter]);
+  }, [filter, showAlert]);
 
   useFocusEffect(
     useCallback(() => {
-      if (canManageUsers()) {
+      if (isAdmin) {
         loadRecruiters();
       }
-    }, [loadRecruiters])
+    }, [isAdmin, loadRecruiters])
   );
 
   const onRefresh = useCallback(() => {
@@ -55,38 +85,54 @@ export default function AdminRecruitersScreen() {
     loadRecruiters();
   }, [loadRecruiters]);
 
-  const handleApprove = async (userId: string, userName: string) => {
+  const handleApprove = (userId: string, userName: string) => {
     showAlert('Approve Recruiter', `Are you sure you want to approve ${userName}?`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Approve',
         style: 'default',
         onPress: async () => {
+          setProcessingRecruiterId(userId);
           try {
-            await api.put(`/api/admin/recruiters/${userId}/approve`);
-            showAlert('Success', `${userName} has been approved as a recruiter`);
-            loadRecruiters();
+            const response = await api.put(`/api/admin/recruiters/${userId}/approve`);
+            setRecruiters(current => current.map(recruiter => (
+              recruiter.user?._id === userId
+                ? { ...recruiter, isApproved: true, rejectionReason: '' }
+                : recruiter
+            )));
+            showAlert('Success', response.data?.message || `${userName} has been approved as a recruiter`);
+            await loadRecruiters();
           } catch (error) {
-            showAlert('Error', 'Failed to approve recruiter');
+            showAlert('Error', getErrorMessage(error, 'Failed to approve recruiter'));
+          } finally {
+            setProcessingRecruiterId(null);
           }
         }
       }
     ]);
   };
 
-  const handleReject = async (userId: string, userName: string) => {
+  const handleReject = (userId: string, userName: string) => {
     showAlert('Reject Recruiter', `Are you sure you want to reject ${userName}?`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Reject',
         style: 'destructive',
         onPress: async () => {
+          setProcessingRecruiterId(userId);
           try {
-            await api.put(`/api/admin/recruiters/${userId}/reject`);
-            showAlert('Success', `${userName} has been rejected`);
-            loadRecruiters();
+            const response = await api.put(`/api/admin/recruiters/${userId}/reject`);
+            setRecruiters(current => current.map(recruiter => (
+              recruiter.user?._id === userId
+                ? { ...recruiter, isApproved: false, rejectionReason: 'Rejected by administrator' }
+                : recruiter
+            )));
+            showAlert('Success', response.data?.message || `${userName} has been rejected`);
+            await loadRecruiters();
           } catch (error) {
-            showAlert('Error', 'Failed to reject recruiter');
+            showAlert('Error', getErrorMessage(error, 'Failed to reject recruiter'));
+          } finally {
+            setProcessingRecruiterId(null);
           }
         }
       }
@@ -96,6 +142,7 @@ export default function AdminRecruitersScreen() {
   const filters = [
     { key: 'pending', label: 'Pending', icon: Clock },
     { key: 'approved', label: 'Approved', icon: CheckCircle },
+    { key: 'rejected', label: 'Rejected', icon: XCircle },
     { key: 'all', label: 'All', icon: Users },
   ];
 
@@ -158,13 +205,14 @@ export default function AdminRecruitersScreen() {
     cardHeader: {
       flexDirection: 'row',
       justifyContent: 'space-between',
-      alignItems: 'center',
+      alignItems: 'flex-start',
       marginBottom: 12,
     },
     userInfo: {
       flexDirection: 'row',
       alignItems: 'center',
       flex: 1,
+      minWidth: 0,
     },
     userAvatar: {
       width: 48,
@@ -185,6 +233,10 @@ export default function AdminRecruitersScreen() {
       fontSize: 12,
       color: theme.textMuted,
     },
+    userDetails: {
+      flex: 1,
+      minWidth: 0,
+    },
     statusBadge: {
       borderRadius: 8,
       paddingHorizontal: 10,
@@ -196,6 +248,9 @@ export default function AdminRecruitersScreen() {
     statusBadgeApproved: {
       backgroundColor: '#10b98120',
     },
+    statusBadgeRejected: {
+      backgroundColor: theme.error + '20',
+    },
     statusBadgeText: {
       fontSize: 11,
       fontWeight: '700',
@@ -205,6 +260,9 @@ export default function AdminRecruitersScreen() {
     },
     statusBadgeTextApproved: {
       color: '#10b981',
+    },
+    statusBadgeTextRejected: {
+      color: theme.error,
     },
     metaRow: {
       flexDirection: 'row',
@@ -325,13 +383,18 @@ export default function AdminRecruitersScreen() {
                 ? 'No recruiters pending approval'
                 : filter === 'approved'
                 ? 'No approved recruiters yet'
+                : filter === 'rejected'
+                ? 'No rejected recruiters'
                 : 'No recruiters registered yet'}
             </Text>
           </View>
         ) : (
-          recruiters.map((profile: any) => {
-            const recruiterUser = profile.user || {};
-            const company = profile.companyId || {};
+          recruiters.map(profile => {
+            const recruiterUser = profile.user;
+            const company = typeof profile.companyId === 'object' ? profile.companyId : null;
+            const status = profile.isApproved ? 'Approved' : profile.rejectionReason ? 'Rejected' : 'Pending';
+            const isProcessing = processingRecruiterId === recruiterUser?._id;
+            const joinedAt = recruiterUser?.createdAt || profile.createdAt;
             return (
             <View key={profile._id} style={s.recruiterCard}>
               <View style={s.cardHeader}>
@@ -339,21 +402,29 @@ export default function AdminRecruitersScreen() {
                   <View style={s.userAvatar}>
                     <User size={24} color={theme.secondary} />
                   </View>
-                  <View>
-                    <Text style={s.userName}>{recruiterUser.name || 'Unknown'}</Text>
-                    <Text style={s.userEmail}>{recruiterUser.email || ''}</Text>
-                    {company.name ? <Text style={s.userEmail}>{company.name}</Text> : null}
+                  <View style={s.userDetails}>
+                    <Text style={s.userName} numberOfLines={1}>{recruiterUser?.name || 'Unknown'}</Text>
+                    <Text style={s.userEmail} numberOfLines={1}>{recruiterUser?.email || ''}</Text>
+                    {company?.name ? <Text style={s.userEmail} numberOfLines={1}>{company.name}</Text> : null}
                   </View>
                 </View>
                 <View style={[
                   s.statusBadge,
-                  profile.isApproved ? s.statusBadgeApproved : s.statusBadgePending,
+                  status === 'Approved'
+                    ? s.statusBadgeApproved
+                    : status === 'Rejected'
+                    ? s.statusBadgeRejected
+                    : s.statusBadgePending,
                 ]}>
                   <Text style={[
                     s.statusBadgeText,
-                    profile.isApproved ? s.statusBadgeTextApproved : s.statusBadgeTextPending,
+                    status === 'Approved'
+                      ? s.statusBadgeTextApproved
+                      : status === 'Rejected'
+                      ? s.statusBadgeTextRejected
+                      : s.statusBadgeTextPending,
                   ]}>
-                    {profile.isApproved ? 'Approved' : 'Pending'}
+                    {status}
                   </Text>
                 </View>
               </View>
@@ -362,23 +433,27 @@ export default function AdminRecruitersScreen() {
                 <View style={s.metaItem}>
                   <Calendar size={14} color={theme.textMuted} />
                   <Text style={s.metaText}>
-                    Joined {new Date(recruiterUser.createdAt || profile.createdAt).toLocaleDateString()}
+                    Joined {joinedAt ? new Date(joinedAt).toLocaleDateString() : 'Unknown'}
                   </Text>
                 </View>
               </View>
 
-              {!profile.isApproved && (
+              {status === 'Pending' && recruiterUser?._id && (
                 <View style={s.actionRow}>
                   <TouchableOpacity
                     style={[s.actionButton, s.approveButton]}
-                    onPress={() => handleApprove(profile._id, recruiterUser.name || 'this recruiter')}
+                    disabled={isProcessing}
+                    onPress={() => handleApprove(recruiterUser._id, recruiterUser.name || 'this recruiter')}
                   >
-                    <CheckCircle size={16} color="#10b981" />
-                    <Text style={[s.actionButtonText, s.approveButtonText]}>Approve</Text>
+                    {isProcessing ? <ActivityIndicator size="small" color="#10b981" /> : <CheckCircle size={16} color="#10b981" />}
+                    <Text style={[s.actionButtonText, s.approveButtonText]}>
+                      {isProcessing ? 'Updating...' : 'Approve'}
+                    </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={[s.actionButton, s.rejectButton]}
-                    onPress={() => handleReject(profile._id, recruiterUser.name || 'this recruiter')}
+                    disabled={isProcessing}
+                    onPress={() => handleReject(recruiterUser._id, recruiterUser.name || 'this recruiter')}
                   >
                     <XCircle size={16} color={theme.error} />
                     <Text style={[s.actionButtonText, s.rejectButtonText]}>Reject</Text>

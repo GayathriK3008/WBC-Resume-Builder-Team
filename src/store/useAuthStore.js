@@ -7,6 +7,14 @@ const STORAGE_KEYS = {
   USER: 'auth_user',
 };
 
+const getOtpSendErrorMessage = (err) => {
+  if (err.response?.data?.message) return err.response.data.message;
+  if (err.request) {
+    return `Cannot reach the server at ${api.defaults.baseURL}. Make sure the backend is running on port 5000 and your phone and computer are on the same Wi-Fi.`;
+  }
+  return 'Failed to send OTP. Please try again.';
+};
+
 export const useAuthStore = create((set, get) => ({
   token: null,
   user: null,
@@ -234,9 +242,9 @@ export const useAuthStore = create((set, get) => ({
       if (err.response) {
         console.error('[SEND OTP LOGIN] Response data:', JSON.stringify(err.response.data));
       } else if (err.request) {
-        console.error('[SEND OTP LOGIN] No response received - check network');
+        console.error('[SEND OTP LOGIN] No response from API server:', api.defaults.baseURL);
       }
-      const errMsg = err.response?.data?.message || 'Failed to send OTP. Please try again.';
+      const errMsg = getOtpSendErrorMessage(err);
       set({ error: errMsg, loading: false });
       return { success: false, error: errMsg };
     }
@@ -265,7 +273,7 @@ export const useAuthStore = create((set, get) => ({
         console.error('[SEND OTP] No response received - check network and server');
         console.error('[SEND OTP] Base URL used:', api.defaults.baseURL);
       }
-      const errMsg = err.response?.data?.message || 'Failed to send OTP. Please try again.';
+      const errMsg = getOtpSendErrorMessage(err);
       set({ error: errMsg, loading: false });
       return { success: false, error: errMsg };
     }
