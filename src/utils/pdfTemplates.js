@@ -24,7 +24,7 @@ const getHTMLTemplate = (resume, templateId = 'classic') => {
   // Render Experience Section
   const experienceHTML = experience && experience.length > 0 ? `
     <div class="section">
-      <div class="section-title">Work Experience</div>
+     <div class="section-title ${templateId === 'developer' ? 'developer-accent' : ''}">Work Experience</div>
       ${experience.map(exp => `
         <div class="item">
           <div class="item-header">
@@ -726,7 +726,142 @@ const getHTMLTemplate = (resume, templateId = 'classic') => {
         color: #db2777;
       }
     `;
-  } else {
+  } else if (templateId === 'developer') {
+    // Developer - Teal banner with a clean single-column layout
+    styles = `
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: Arial, Helvetica, sans-serif;
+        color: #334155;
+        line-height: 1.35;
+        margin: 0;
+        padding: 0;
+        font-size: 12px;
+        background: #ffffff;
+      }
+
+      a {
+        color: #0f766e;
+        text-decoration: none;
+      }
+
+      .header {
+        background: #0f766e;
+        color: #ffffff;
+        padding: 28px;
+        margin: 0;
+        text-align: left;
+      }
+
+      .name {
+        font-size: 26px;
+        font-weight: 800;
+        color: #ffffff;
+        margin: 0;
+      }
+
+      .title-label {
+        font-size: 14px;
+        color: #e2e8f0;
+        margin-top: 4px;
+        font-weight: 400;
+      }
+
+      .contact-grid {
+        display: block;
+        margin-top: 10px;
+        font-size: 11px;
+        line-height: 1.5;
+        color: #f1f5f9;
+      }
+
+      .contact-grid span {
+        margin: 0;
+      }
+
+      .contact-grid a {
+        color: #f1f5f9;
+      }
+
+      .section {
+        margin: 0 20px 16px;
+      }
+
+      .section:first-of-type {
+        margin-top: 20px;
+      }
+
+      .section-title {
+        font-size: 13px;
+        font-weight: 700;
+        color: #111111;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        border-bottom: 1px solid #111111;
+        padding-bottom: 4px;
+        margin-bottom: 10px;
+      }
+
+      .section-title.developer-accent {
+        color: #0f766e;
+      }
+
+      .section-title.developer-summary {
+        border-bottom-color: #0f766e;
+      }
+
+      .item {
+        margin-bottom: 12px;
+      }
+
+      .item-header {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .item-bold {
+        font-weight: 700;
+        font-size: 12px;
+        color: #1e293b;
+      }
+
+      .item-date {
+        color: #64748b;
+        font-size: 11px;
+        font-weight: 400;
+      }
+
+      .item-sub {
+        font-size: 11px;
+        font-style: italic;
+        color: #64748b;
+        margin-top: 2px;
+      }
+
+      .item-desc {
+        margin-top: 4px;
+        color: #475569;
+        font-size: 11px;
+        line-height: 1.35;
+        white-space: pre-line;
+      }
+
+      .skills-box {
+        background: transparent;
+        padding: 0;
+        border: none;
+      }
+
+      @page {
+        size: A4;
+        margin: 0;
+      }
+    `;
+  } else if (templateId === 'classic') {
     // Classic
     styles = `
       body {
@@ -788,18 +923,164 @@ const getHTMLTemplate = (resume, templateId = 'classic') => {
         color: #222222;
         font-size: 13.5px;
       }
+        `;
+  } else {
+    // Themed layouts for the remaining templates
+    const templateColors = {
+      atsPro: '#1d4ed8',
+      techModern: '#0891b2',
+      corporate: '#334155',
+      startup: '#7c3aed',
+      twoColumnPro: '#1e40af',
+      timeline: '#0d9488',
+      boldHeader: '#9333ea',
+      academic: '#78350f',
+      designer: '#db2777',
+      dataAnalyst: '#0369a1',
+      international: '#475569',
+      freshGraduate: '#16a34a',
+      monochrome: '#262626',
+      infographic: '#ea5800',
+    };
+
+    const accent = templateColors[templateId] || '#334155';
+
+    const bannerTemplates = [
+      'startup',
+      'timeline',
+      'boldHeader',
+      'designer',
+      'dataAnalyst',
+      'infographic',
+    ];
+
+    const hasBanner = bannerTemplates.includes(templateId);
+
+    styles = `
+      body {
+        font-family: Arial, Helvetica, sans-serif;
+        color: #334155;
+        line-height: 1.4;
+        margin: 0;
+        font-size: 12px;
+        background: #ffffff;
+      }
+
+      a {
+        color: ${accent};
+        text-decoration: none;
+      }
+
+      .header {
+        text-align: ${hasBanner ? 'left' : 'center'};
+        margin-bottom: 20px;
+        padding: ${hasBanner ? '26px' : '0'};
+        background: ${hasBanner ? accent : '#ffffff'};
+      }
+
+      .name {
+        font-size: 26px;
+        font-weight: 800;
+        margin: 0;
+        color: ${hasBanner ? '#ffffff' : accent};
+      }
+
+      .title-label {
+        font-size: 14px;
+        margin-top: 4px;
+        color: ${hasBanner ? '#f1f5f9' : '#475569'};
+      }
+
+      .contact-grid {
+        margin-top: 8px;
+        font-size: 11px;
+        color: ${hasBanner ? '#ffffff' : '#475569'};
+        text-align: ${hasBanner ? 'left' : 'center'};
+      }
+
+      .contact-grid span {
+        margin: 0 5px;
+      }
+
+      .section {
+        margin: 0 20px 16px;
+      }
+
+      .section-title {
+        font-size: 13px;
+        font-weight: bold;
+        text-transform: uppercase;
+        color: ${accent};
+        border-bottom: 1px solid ${accent};
+        margin-bottom: 8px;
+        padding-bottom: 4px;
+      }
+
+      .item {
+        margin-bottom: 12px;
+      }
+
+      .item-header {
+        display: flex;
+        justify-content: space-between;
+      }
+
+      .item-bold {
+        font-weight: bold;
+        color: #1e293b;
+      }
+
+      .item-date {
+        font-size: 11px;
+        color: #64748b;
+      }
+
+      .item-sub {
+        font-style: italic;
+        color: #64748b;
+        margin-top: 2px;
+      }
+
+      .item-desc {
+        margin-top: 4px;
+        color: #475569;
+        font-size: 11px;
+      }
+
+      .skills-box {
+        background: transparent;
+        padding: 0;
+        border: none;
+      }
+
+      @page {
+        size: A4;
+        margin: 0;
+      }
     `;
   }
 
-  // Common body packaging wrapper for Creative, Executive, Elegant
-  const wrapContainerStart = (templateId === 'creative' || templateId === 'executive' || templateId === 'elegant') ? '<div class="resume-container">' : '';
+  // Common body packaging wrapper
+  const isTwoColumnTemplate = ['elegant', 'twoColumnPro'].includes(templateId);
+
+const wrapContainerStart =
+  ['creative', 'executive'].includes(templateId) || isTwoColumnTemplate
+    ? '<div class="resume-container">'
+    : '';
   const wrapHeaderEnd = templateId === 'creative' ? '</div><div class="body-content">' : '';
   const wrapHeaderEndExec = templateId === 'executive' ? '</div><div class="body-content">' : '';
-  const wrapHeaderEndElegant = templateId === 'elegant' ? '</div><div class="body-content"><div class="left-column">' : '';
+  const wrapHeaderEndElegant = isTwoColumnTemplate
+  ? '</div><div class="body-content"><div class="left-column">'
+  : '';
   const wrapBodyEnd = templateId === 'creative' ? '</div></div>' : '';
   const wrapBodyEndExec = templateId === 'executive' ? '</div></div>' : '';
-  const wrapBodyEndElegant = templateId === 'elegant' ? '</div></div></div>' : '';
-  const wrapElegantRightStart = templateId === 'elegant' ? '</div><div class="right-column">' : '';
+  const wrapBodyEndElegant = isTwoColumnTemplate
+  ? '</div></div></div>'
+  : '';
+
+const wrapElegantRightStart = isTwoColumnTemplate
+  ? '</div><div class="right-column">'
+  : '';
 
   // Determine which templates use the skills-box style
   const useSkillsBox = templateId === 'modern' || templateId === 'creative' || templateId === 'professional' || templateId === 'executive' || templateId === 'compact' || templateId === 'elegant';
@@ -819,7 +1100,7 @@ const getHTMLTemplate = (resume, templateId = 'classic') => {
   const showTitleLabel = templateId !== 'minimalist' && templateId !== 'classic' && experience && experience.length > 0;
 
   // For elegant template, split sections between left and right columns
-  const isElegant = templateId === 'elegant';
+ const isElegant = isTwoColumnTemplate;
   const leftSections = isElegant ? `
     ${skillsHTML}
     ${educationHTML}
@@ -843,9 +1124,44 @@ const getHTMLTemplate = (resume, templateId = 'classic') => {
       <head>
         <meta charset="utf-8">
         <title>${text(basicInfo.name)} - Resume</title>
+
+
         <style>
-          ${styles}
-        </style>
+  ${styles}
+
+  /* Keep section headings with the content that follows */
+  .section-title {
+    page-break-after: avoid !important;
+    break-after: avoid-page !important;
+  }
+
+  .section-title + * {
+    page-break-before: avoid !important;
+    break-before: avoid-page !important;
+  }
+
+  /* Prevent individual resume entries from splitting */
+  .item {
+  page-break-inside: avoid;
+  break-inside: avoid-page;
+  margin-bottom: 12px;
+}
+
+.item:last-child {
+  margin-bottom: 0;
+}
+  /* Allow sections to continue naturally across pages */
+  .section {
+    page-break-inside: auto;
+    break-inside: auto;
+  }
+
+  /* Improve text flow at page boundaries */
+  p, .item-desc {
+    orphans: 3;
+    widows: 3;
+  }
+</style>
       </head>
       <body>
         ${wrapContainerStart}
@@ -868,7 +1184,7 @@ const getHTMLTemplate = (resume, templateId = 'classic') => {
 
         ${isElegant ? '' : (basicInfo.summary ? `
           <div class="section">
-            <div class="section-title">Professional Summary</div>
+           <div class="section-title ${templateId === 'developer' ? 'developer-accent developer-summary' : ''}">Professional Summary</div>
             <div class="item-desc">${text(basicInfo.summary)}</div>
           </div>
         ` : '')}

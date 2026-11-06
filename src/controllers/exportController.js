@@ -25,6 +25,8 @@ const viewHTMLResume = async (req, res) => {
 // @desc    Export resume as PDF using Puppeteer
 // @route   GET /api/export/:id/pdf
 // @access  Private (Owner only)
+
+
 const exportPDFResume = async (req, res) => {
   try {
     const resume = await Resume.findById(req.params.id);
@@ -37,6 +39,10 @@ const exportPDFResume = async (req, res) => {
       return res.status(403).json({ success: false, message: 'Not authorized to export this resume' });
     }
 
+    console.log('PDF EXPORT:', {
+  resumeId: resume._id.toString(),
+  templateId: resume.templateId,
+});
     const htmlContent = getHTMLTemplate(resume, resume.templateId);
 
     let pdfBuffer;
