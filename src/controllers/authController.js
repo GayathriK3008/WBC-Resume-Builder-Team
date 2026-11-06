@@ -13,9 +13,28 @@ const getAdminEmails = () => {
     .filter(Boolean);
 };
 
+const normalizeEmail = (email) => String(email || '').trim().toLowerCase();
+
+const getOtpValidationError = (user, otp) => {
+  const submittedOtp = typeof otp === 'string' || typeof otp === 'number'
+    ? String(otp).trim()
+    : '';
+
+  if (!submittedOtp || user.otp !== submittedOtp) {
+    return 'Invalid OTP';
+  }
+
+  const expiryTime = user.otpExpiry ? new Date(user.otpExpiry).getTime() : NaN;
+  if (!Number.isFinite(expiryTime) || Date.now() > expiryTime) {
+    return 'OTP has expired';
+  }
+
+  return null;
+};
+
 const normalizeRole = (requestedRole, email) => {
   const allowedRole = requestedRole === 'recruiter' ? 'recruiter' : 'job_seeker';
-  const normalizedEmail = String(email || '').trim().toLowerCase();
+  const normalizedEmail = normalizeEmail(email);
   const adminEmails = getAdminEmails();
   if (normalizedEmail && adminEmails.includes(normalizedEmail)) {
     return 'admin';
@@ -62,12 +81,13 @@ const createProfileForRole = async (userId, role) => {
 const sendOtp = async (req, res) => {
   try {
     const { email, name, role } = req.body;
+    const normalizedEmail = normalizeEmail(email);
 
-    if (!email) {
+    if (!normalizedEmail) {
       return res.status(400).json({ success: false, message: 'Email is required' });
     }
 
-    let user = await User.findOne({ email });
+    let user = await User.findOne({ email: normalizedEmail });
 
     if (user && user.isVerified) {
       return res.status(400).json({ success: false, message: 'This email is already registered. Please login instead.' });
@@ -79,8 +99,8 @@ const sendOtp = async (req, res) => {
 
     if (!user) {
       user = await User.create({
-        email,
-        name: name || email.split('@')[0],
+        email: normalizedEmail,
+        name: name || normalizedEmail.split('@')[0],
         otp,
         otpExpiry,
         isVerified: false,
@@ -95,13 +115,13 @@ const sendOtp = async (req, res) => {
       await user.save();
     }
 
-    const emailResult = await sendOTPEmail(email, user.name, otp);
+    const emailResult = await sendOTPEmail(normalizedEmail, user.name, otp);
 
     if (emailResult.success) {
       return res.json({
         success: true,
         message: 'OTP sent to your email',
-        email: email,
+        email: normalizedEmail,
         expiresIn: 600,
       });
     } else {
@@ -116,12 +136,13 @@ const sendOtp = async (req, res) => {
 const sendOtpForLogin = async (req, res) => {
   try {
     const { email } = req.body;
+    const normalizedEmail = normalizeEmail(email);
 
-    if (!email) {
+    if (!normalizedEmail) {
       return res.status(400).json({ success: false, message: 'Email is required' });
     }
 
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email: normalizedEmail });
 
     if (!user) {
       return res.status(404).json({ success: false, message: 'Email not found. Please create a new account.' });
@@ -138,13 +159,13 @@ const sendOtpForLogin = async (req, res) => {
     user.otpExpiry = otpExpiry;
     await user.save();
 
-    const emailResult = await sendOTPEmail(email, user.name, otp);
+    const emailResult = await sendOTPEmail(normalizedEmail, user.name, otp);
 
     if (emailResult.success) {
       return res.json({
         success: true,
         message: 'OTP sent to your email',
-        email: email,
+        email: normalizedEmail,
         expiresIn: 600,
       });
     } else {
@@ -159,23 +180,21 @@ const sendOtpForLogin = async (req, res) => {
 const verifyOtp = async (req, res) => {
   try {
     const { email, otp, name, role } = req.body;
+    const normalizedEmail = normalizeEmail(email);
 
-    if (!email || !otp) {
+    if (!normalizedEmail || !otp) {
       return res.status(400).json({ success: false, message: 'Email and OTP are required' });
     }
 
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email: normalizedEmail });
 
     if (!user) {
       return res.status(401).json({ success: false, message: 'User not found' });
     }
 
-    if (user.otp !== otp) {
-      return res.status(401).json({ success: false, message: 'Invalid OTP' });
-    }
-
-    if (new Date() > user.otpExpiry) {
-      return res.status(401).json({ success: false, message: 'OTP has expired' });
+    const otpError = getOtpValidationError(user, otp);
+    if (otpError) {
+      return res.status(401).json({ success: false, message: otpError });
     }
 
     const isNewUser = !user.isVerified;
@@ -195,7 +214,7 @@ const verifyOtp = async (req, res) => {
 
     if (isNewUser) {
       await createProfileForRole(user._id, user.role);
-      await sendWelcomeEmail(email, user.name, user.role);
+      await sendWelcomeEmail(normalizedEmail, user.name, user.role);
     }
 
     const populatedUser = await populateUserProfile(user._id);
@@ -216,23 +235,21 @@ const verifyOtp = async (req, res) => {
 const register = async (req, res) => {
   try {
     const { email, otp, name, role } = req.body;
+    const normalizedEmail = normalizeEmail(email);
 
-    if (!email || !otp) {
+    if (!normalizedEmail || !otp) {
       return res.status(400).json({ success: false, message: 'Email and OTP are required' });
     }
 
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email: normalizedEmail });
 
     if (!user) {
       return res.status(401).json({ success: false, message: 'User not found' });
     }
 
-    if (user.otp !== otp) {
-      return res.status(401).json({ success: false, message: 'Invalid OTP' });
-    }
-
-    if (new Date() > user.otpExpiry) {
-      return res.status(401).json({ success: false, message: 'OTP has expired' });
+    const otpError = getOtpValidationError(user, otp);
+    if (otpError) {
+      return res.status(401).json({ success: false, message: otpError });
     }
 
     const isNewUser = !user.isVerified;
@@ -252,7 +269,7 @@ const register = async (req, res) => {
 
     if (isNewUser) {
       await createProfileForRole(user._id, user.role);
-      await sendWelcomeEmail(email, user.name, user.role);
+      await sendWelcomeEmail(normalizedEmail, user.name, user.role);
     }
 
     const populatedUser = await populateUserProfile(user._id);
@@ -271,12 +288,13 @@ const register = async (req, res) => {
 const login = async (req, res) => {
   try {
     const { email, otp } = req.body;
+    const normalizedEmail = normalizeEmail(email);
 
-    if (!email || !otp) {
+    if (!normalizedEmail || !otp) {
       return res.status(400).json({ success: false, message: 'Email and OTP are required' });
     }
 
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email: normalizedEmail });
     if (!user) {
       return res.status(401).json({ success: false, message: 'User not found' });
     }
@@ -285,12 +303,9 @@ const login = async (req, res) => {
       return res.status(401).json({ success: false, message: 'Please verify your email first' });
     }
 
-    if (user.otp !== otp) {
-      return res.status(401).json({ success: false, message: 'Invalid OTP' });
-    }
-
-    if (new Date() > user.otpExpiry) {
-      return res.status(401).json({ success: false, message: 'OTP has expired' });
+    const otpError = getOtpValidationError(user, otp);
+    if (otpError) {
+      return res.status(401).json({ success: false, message: otpError });
     }
 
     user.otp = null;

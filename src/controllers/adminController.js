@@ -1,9 +1,18 @@
+import mongoose from 'mongoose';
 import User from '../models/User.js';
 import Job from '../models/Job.js';
 import JobApplication from '../models/JobApplication.js';
 import Interview from '../models/Interview.js';
 import RecruiterProfile from '../models/RecruiterProfile.js';
 import Company from '../models/Company.js';
+
+const findRecruiterProfileByIdOrUserId = (id) => {
+  if (!mongoose.isValidObjectId(id)) {
+    return null;
+  }
+
+  return RecruiterProfile.findOne({ $or: [{ _id: id }, { user: id }] });
+};
 
 // @desc    Get platform statistics
 // @route   GET /api/admin/stats
@@ -23,7 +32,10 @@ const getPlatformStats = async (req, res) => {
       JobApplication.countDocuments(),
       Interview.countDocuments(),
       Job.countDocuments({ status: 'active' }),
-      User.countDocuments({ role: 'recruiter', isRecruiterApproved: false }),
+      RecruiterProfile.countDocuments({
+        isApproved: false,
+        $or: [{ rejectionReason: '' }, { rejectionReason: { $exists: false } }],
+      }),
     ]);
 
     // Get recent activity
@@ -100,61 +112,93 @@ const getAllUsers = async (req, res) => {
 // @desc    Approve recruiter
 // @route   PUT /api/admin/recruiters/:id/approve
 // @access  Private (Admin only)
+
 const approveRecruiter = async (req, res) => {
   try {
-    console.log(`Approving recruiter with ID: ${req.params.id}`);
-    const profile = await RecruiterProfile.findOne({user: req.params.id});
-    if (!profile) {
-      return res.status(404).json({ success: false, message: 'Recruiter profile not found' });
+    const recruiterProfile = await findRecruiterProfileByIdOrUserId(req.params.id);
+
+    if (!recruiterProfile) {
+      return res.status(404).json({
+        success: false,
+        message: 'Recruiter profile not found'
+      });
     }
 
-    profile.isApproved = true;
-    profile.approvedAt = new Date();
-    profile.approvedBy = req.user.id;
-    await profile.save();
+    const user = await User.findOne({
+      _id: recruiterProfile.user,
+      role: 'recruiter'
+    });
 
-    const user = await User.findById(profile.user);
-    if (user) {
-      user.isRecruiterApproved = true;
-      await user.save();
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'Recruiter user not found'
+      });
     }
 
-    const populatedUser = await User.findById(profile.user)
+    recruiterProfile.isApproved = true;
+    recruiterProfile.approvedAt = new Date();
+    recruiterProfile.approvedBy = req.user.id;
+    recruiterProfile.rejectionReason = '';
+
+    await recruiterProfile.save();
+
+    user.isRecruiterApproved = true;
+    await user.save();
+
+    const populatedUser = await User.findById(user._id)
       .select('-password -otp -otpExpiry')
-      .populate('recruiterProfile')
       .populate({
         path: 'recruiterProfile',
-        populate: { path: 'companyId', model: 'Company' },
+        populate: {
+          path: 'companyId',
+          model: 'Company'
+        }
       });
 
-    return res.json({ success: true, message: 'Recruiter approved successfully', user: populatedUser });
+    return res.json({
+      success: true,
+      message: 'Recruiter approved successfully',
+      user: populatedUser
+    });
+
   } catch (error) {
-    console.error(`Approve Recruiter Error: ${error.message}`);
-    return res.status(500).json({ success: false, message: 'Server error approving recruiter' });
+    console.error('Approve Recruiter Error:', error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Server error approving recruiter'
+    });
   }
 };
+
 
 // @desc    Reject recruiter
 // @route   PUT /api/admin/recruiters/:id/reject
 // @access  Private (Admin only)
 const rejectRecruiter = async (req, res) => {
   try {
-    const profile = await RecruiterProfile.findById(req.params.id);
+    const profile = await findRecruiterProfileByIdOrUserId(req.params.id);
     if (!profile) {
       return res.status(404).json({ success: false, message: 'Recruiter profile not found' });
     }
 
-    profile.isApproved = false;
-    profile.rejectionReason = req.body.reason || '';
-    await profile.save();
-
-    const user = await User.findById(profile.user);
-    if (user) {
-      user.isRecruiterApproved = false;
-      await user.save();
+    const user = await User.findOne({ _id: profile.user, role: 'recruiter' });
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'Recruiter not found' });
     }
 
-    return res.json({ success: true, message: 'Recruiter rejected', user });
+    profile.isApproved = false;
+    profile.approvedAt = undefined;
+    profile.approvedBy = undefined;
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+    profile.rejectionReason = reason || 'Rejected by administrator';
+    await profile.save();
+
+    user.isRecruiterApproved = false;
+    await user.save();
+
+    return res.json({ success: true, message: 'Recruiter rejected successfully' });
   } catch (error) {
     console.error(`Reject Recruiter Error: ${error.message}`);
     return res.status(500).json({ success: false, message: 'Server error rejecting recruiter' });
@@ -166,7 +210,10 @@ const rejectRecruiter = async (req, res) => {
 // @access  Private (Admin only)
 const getPendingRecruiters = async (req, res) => {
   try {
-    const profiles = await RecruiterProfile.find({ isApproved: false })
+    const profiles = await RecruiterProfile.find({
+      isApproved: false,
+      $or: [{ rejectionReason: '' }, { rejectionReason: { $exists: false } }],
+    })
       .populate('user', 'name email avatar createdAt')
       .populate('companyId')
       .sort({ createdAt: -1 });
@@ -191,7 +238,14 @@ const getAllRecruiters = async (req, res) => {
 
     const query = {};
     if (status === 'approved') query.isApproved = true;
-    if (status === 'pending') query.isApproved = false;
+    if (status === 'pending') {
+      query.isApproved = false;
+      query.$or = [{ rejectionReason: '' }, { rejectionReason: { $exists: false } }];
+    }
+    if (status === 'rejected') {
+      query.isApproved = false;
+      query.rejectionReason = { $exists: true, $ne: '' };
+    }
     if (search) {
       const matchingUsers = await User.find({
         role: 'recruiter',

@@ -12,7 +12,18 @@ const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || 'admin@jobportal.com')
 async function seedAdmin() {
   try {
     console.log('Connecting to MongoDB...');
-    await mongoose.connect(process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/aijobportal');
+    const configuredUri =
+  process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/aijobportal';
+
+const uri = configuredUri.replace(
+  /^(mongodb(?:\+srv)?:\/\/)([^@/]+)@/i,
+  (match, scheme, credentials) =>
+    `${scheme}${credentials.replace(/%(?![0-9a-f]{2})/gi, '%25')}@`
+);
+
+await mongoose.connect(uri, {
+  serverSelectionTimeoutMS: 10000
+});
     console.log('Connected to MongoDB');
 
     for (const email of ADMIN_EMAILS) {
