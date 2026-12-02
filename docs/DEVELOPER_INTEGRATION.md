@@ -1,6 +1,6 @@
 # Developer Integration Map
 
-The integration branch preserves the existing Expo Router frontend and combines
+The `develop` branch preserves the existing Expo Router frontend and combines
 the complete implementations across the team branches.
 
 ## Developer sources
