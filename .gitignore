@@ -40,3 +40,12 @@ yarn-error.*
 /ios
 /android
 /.idea
+
+# Environment and local runtime
+.env
+.env.*
+!.env.example
+
+# Backend uploads and dependencies
+backend/node_modules/
+backend/uploads/*

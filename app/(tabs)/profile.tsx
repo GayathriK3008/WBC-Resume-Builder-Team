@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Image, ActivityIndicator, Keyboard } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Image, ActivityIndicator, Keyboard, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useAuthStore } from '../../src/store/useAuthStore';
@@ -89,7 +89,7 @@ export default function ProfileScreen() {
   };
 
   const avatarUri = user?.avatar 
-    ? (user.avatar.startsWith('http') ? user.avatar : `http://192.168.1.8:5000${user.avatar}`)
+    ? (user.avatar.startsWith('http') ? user.avatar : `${process.env.EXPO_PUBLIC_API_URL || (Platform.OS === 'android' ? 'http://10.0.2.2:5000' : 'http://localhost:5000')}${user.avatar}`)
     : null;
   const isRecruiter = user?.role === 'recruiter';
   const seekerProfile = user?.jobSeekerProfile || {};
