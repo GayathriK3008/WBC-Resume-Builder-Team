@@ -1,14 +1,10 @@
 import axios from 'axios';
 import { Platform } from 'react-native';
 
-// Set base URL dynamically based on current platform/emulator environment
-// Android emulator uses 10.0.2.2 to access host localhost.
-// iOS simulator/web can use localhost directly.
 const getBaseUrl = () => {
-  if (Platform.OS === 'android') {
-    return 'http://192.168.1.8:5000';
-    // return 'http://10.0.2.2:5000';
-  }
+  const configuredUrl = process.env.EXPO_PUBLIC_API_URL;
+  if (configuredUrl) return configuredUrl.replace(/\/$/, '');
+  if (Platform.OS === 'android') return 'http://10.0.2.2:5000';
   return 'http://localhost:5000';
 };
 
